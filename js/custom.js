@@ -4,16 +4,13 @@
    Personalização: aparência (cor, relógio, tamanho do texto),
    alarmes, tela inicial (painéis, ordem, partes do timer), barra
    do celular, modo foco, troca rápida de tarefa, timers
-   personalizados, intervalos de revisão e assistente de início.
+   personalizados e assistente de início.
    ============================================================ */
 const ACCENTS = ['', '#c4623f', '#d14b4b', '#d9822b', '#c9a227', '#5b8a6b', '#2f8f83', '#3f7cc4', '#6b5cc4', '#b5566e', '#7d7a74'];
 const ALARMS = { chime: 'Sininho (3 notas)', bell: 'Sino', digital: 'Digital', soft: 'Suave', none: 'Sem som' };
 const HOME_PANELS = {
   today: { label: 'Hoje (resumo do dia)', sel: '#today' },
-  exams: { label: 'Provas-alvo e "Atacar primeiro"', sel: '#exams' },
-  college: { label: 'Notas e faltas (faculdade)', sel: '#college' },
-  week: { label: 'Metas da semana (ciclo)', sel: '#week' },
-  reviews: { label: 'Revisões e flashcards para hoje', sel: '#reviewsToday' },
+  week: { label: 'Metas da semana', sel: '#week' },
   tasks: { label: 'Tarefas', sel: '#tasksSec' },
   dash: { label: 'Últimos 7 dias e constância (tela larga)', sel: '#dash' },
 };
@@ -21,17 +18,19 @@ const TIMER_PARTS = {
   tabs: 'Abas (Pomodoro, pausas, cronômetro)',
   dots: 'Bolinhas do ciclo',
   task: 'Tarefa ativa',
-  counter: 'Contador rápido de questões',
   realtime: 'Tempo real decorrido',
 };
-const NAV_ITEMS = { btnHistory: 'Histórico', get btnSubjects() { return T.SS || 'Matérias'; }, btnReviews: 'Erros', btnCards: 'Cards', btnSims: 'Simulados', btnStats: 'Estatísticas' };
-const DEFAULT_HOME = { order: Object.keys(HOME_PANELS), hidden: [], collapsed: [], parts: { tabs: true, dots: true, task: true, counter: true, realtime: true }, layout: 'auto' };
+const NAV_ITEMS = { btnHistory: 'Histórico', btnStats: 'Estatísticas' };
+const DEFAULT_HOME = { order: Object.keys(HOME_PANELS), hidden: [], collapsed: [], parts: { tabs: true, dots: true, task: true, realtime: true }, layout: 'auto' };
 
 const Custom = {
   home() {
     const h = Store.data.settings.home || {};
     const order = [...(h.order || []).filter((k) => HOME_PANELS[k]), ...Object.keys(HOME_PANELS).filter((k) => !(h.order || []).includes(k))];
-    return { ...DEFAULT_HOME, ...h, order, hidden: h.hidden || [], collapsed: h.collapsed || [], parts: { ...DEFAULT_HOME.parts, ...(h.parts || {}) } };
+    // partes e painéis que não existem mais (ex.: contador de questões) ficam de fora
+    const parts = { ...DEFAULT_HOME.parts };
+    Object.keys(parts).forEach((k) => { if (h.parts && k in h.parts) parts[k] = h.parts[k]; });
+    return { ...DEFAULT_HOME, ...h, order, hidden: h.hidden || [], collapsed: h.collapsed || [], parts };
   },
   saveHome(h) { Store.data.settings.home = h; Store.save(); this.applyHome(); },
 
@@ -60,16 +59,6 @@ const Custom = {
     $('#activeTask').onclick = (e) => this.taskMenu(e.currentTarget);
     $('#activeTask').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.taskMenu(e.currentTarget); } };
 
-    // contador rápido de questões
-    $('#qCounter').onclick = (e) => {
-      const b = e.target.closest('[data-qc]');
-      if (!b) return;
-      if (b.dataset.qc === 'ok') Timer.count(true);
-      if (b.dataset.qc === 'no') Timer.count(false);
-      if (b.dataset.qc === 'undo') Timer.undoCount();
-      if (b.dataset.qc === 'save') App.openQ({ taskId: Store.activeTask()?.id });
-    };
-
     // "Mais" na barra do celular (itens escondidos)
     $('#btnMore').onclick = (e) => {
       const hid = Store.data.settings.navHidden || [];
@@ -84,9 +73,8 @@ const Custom = {
       if (!b) return;
       const act = b.dataset.wz;
       if (act === 'own') { this.doneWelcome(); Subjects.open(); setTimeout(() => $('#subjAddForm').name.focus(), 50); }
-      if (act === 'template') { const r = Plan.loadTemplate(); App.toast(`${r.ns} ${T.ss} e ${r.nt} ${T.pp} carregados`); App.renderAll(); this.renderWelcome(); }
-      if (act === 'exams') { this.doneWelcome(); Subjects.open('exams'); }
-      if (act === 'cycle') { this.doneWelcome(); Subjects.open(); setTimeout(() => $('#cycleForm').hours.focus(), 50); }
+      if (act === 'template') { const r = Templates.load(); App.toast(`${r.ns} ${T.ss} e ${r.nt} ${T.pp} carregados`); App.renderAll(); this.renderWelcome(); }
+      if (act === 'goals') { this.doneWelcome(); Subjects.open(); setTimeout(() => $('#subjCards [data-f="goalH"]')?.focus(), 50); }
       if (act === 'skip') this.doneWelcome();
     });
 
@@ -198,7 +186,8 @@ const Custom = {
   applyNav() {
     const hid = Store.data.settings.navHidden || [];
     Object.keys(NAV_ITEMS).forEach((id) => $('#' + id)?.classList.toggle('nav-off', hid.includes(id)));
-    $('#btnMore').hidden = !hid.length;
+    // botões que saíram do app (Erros, Cards…) não contam para o "Mais"
+    $('#btnMore').hidden = !hid.some((id) => NAV_ITEMS[id]);
   },
   renderNav() {
     const hid = Store.data.settings.navHidden || [];
@@ -239,7 +228,7 @@ const Custom = {
   renderPresets() {
     const list = Timer.presets();
     $('#presetList').innerHTML = list.length ? list.map((p) => `<div class="preset" data-id="${p.id}"><b>${esc(p.label)}</b><span class="muted">${p.focus} min de foco · ${p.brk} min de pausa</span><button type="button" class="kebab" data-del-preset title="Remover" aria-label="Remover">×</button></div>`).join('')
-      : '<p class="hint" style="margin:0 0 6px">Nenhum ainda. Ex.: "Bloco de questões" 50/10 ou "Leitura" 90/20.</p>';
+      : '<p class="hint" style="margin:0 0 6px">Nenhum ainda. Ex.: "Bloco longo" 50/10 ou "Leitura" 90/20.</p>';
     $('#presetList').onclick = (e) => {
       const b = e.target.closest('[data-del-preset]');
       if (!b) return;
@@ -259,16 +248,6 @@ const Custom = {
     f.plabel.value = ''; f.pfocus.value = ''; f.pbrk.value = '';
     Store.save(); this.renderPresets(); App.renderAll();
     App.toast(`Timer "${label}" criado — aparece nas abas do timer`);
-  },
-
-  /* ---------- intervalos de revisão ---------- */
-  renderSteps() { $('#stepsInput').value = reviewSteps().join(', '); },
-  saveSteps(input) {
-    const v = [...new Set(input.value.split(/[,;\s]+/).map((x) => Math.round(+x)).filter((x) => x >= 1 && x <= 365))].sort((a, b) => a - b).slice(0, 8);
-    if (!v.length) { this.renderSteps(); return App.toast('Use números de dias, ex.: 1, 7, 30'); }
-    Store.data.settings.reviewSteps = v;
-    Store.save(); this.renderSteps(); App.renderAll();
-    App.toast(`Revisões em ${v.join(', ')} dias (vale para os próximos agendamentos)`);
   },
 
   /* ---------- assistente de início ---------- */

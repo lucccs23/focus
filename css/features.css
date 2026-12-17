@@ -208,3 +208,12 @@ dialog.wide .dlg-head { background: var(--bg); }
 @media (max-width: 520px) {
   .dlg-head { margin: -14px -14px 4px; padding: 14px 14px 8px; }
 }
+
+/* Ajustes > Matérias: lista de assuntos de cada matéria */
+.topic-list { margin-top: 10px; border-top: 1px solid var(--line); }
+.topic-row { display: flex; align-items: center; gap: 4px; padding: 2px 0; border-bottom: 1px solid var(--line); }
+.topic-row .tname { flex: 1 1 auto; min-width: 0; width: auto; border-color: transparent; background: transparent; padding: 6px 4px; }
+.topic-row .tname:hover { border-color: var(--line-strong); }
+.topic-row .tname:focus { border-color: var(--accent); background: var(--surface); }
+.topic-row .kebab { flex: none; }
+.scard-goals input[type=number] { width: 64px; }

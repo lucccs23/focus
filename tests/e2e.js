@@ -111,76 +111,53 @@ async function desktopFlow(port) {
   await u.until('#wzTemplate', 'Carregado');
   await u.click('#welcomeDlg .dlg-foot [data-wz="skip"]');
   await u.untilOpen('welcomeDlg', false);
-  check('primeiro uso: perfil e modelo de áreas', (await u.text('#btnSubjects')).includes('Áreas') && await u.js('Store.data.subjects.length === 5'));
+  check('primeiro uso: perfil e modelo de áreas', await u.js("Store.data.subjects.length === 5 && !document.getElementById('btnSubjects')"));
+  check('barra sem Áreas, Erros, Cards e Simulados', await u.js("['btnSubjects', 'btnReviews', 'btnCards', 'btnSims'].every((id) => !document.getElementById(id)) && !$('#qCounter')"));
 
-  // tarefa de questões
+  // tarefa com área e um tema novo criado na hora
   await u.click('#btnAddTask');
   await u.untilOpen('taskDlg');
-  await u.type('#taskForm [name="title"]', 'Questões de Cardiologia');
-  await u.click('#taskForm label:has(input[value="questoes"])');
+  await u.type('#taskForm [name="title"]', 'Estudo de Cardiologia');
   await u.choose('#taskForm [name="subjectId"]', await u.js('Store.data.subjects[0].id'));
+  await u.choose('#taskForm [name="topicId"]', '__new');
+  await u.type('#taskForm [name="newTopic"]', 'Arritmias');
   await u.click('#taskForm button[type="submit"]');
   await u.untilOpen('taskDlg', false);
-  await u.until('#taskList', 'Questões de Cardiologia');
-  check('cria tarefa e ela fica ativa', (await u.text('#activeTask')).includes('Questões de Cardiologia'));
+  await u.until('#taskList', 'Estudo de Cardiologia');
+  check('cria tarefa e ela fica ativa', (await u.text('#activeTask')).includes('Estudo de Cardiologia'));
+  check('tema novo criado pela tarefa', await u.js("Store.data.subjects[0].topics.some((t) => t.name === 'Arritmias') && Store.topic(Store.activeTask().topicId)?.name === 'Arritmias'"));
 
-  // timer e contador de questões
+  // timer
   await u.click('#btnPlay');
   await waitFor(async () => (await u.text('#time')) !== '25:00', 'o timer andar');
   await u.click('#btnPlay');
   await u.until('#modeLabel', 'PAUSADO');
   check('timer inicia e pausa', true);
-  for (const k of ['ok', 'ok', 'ok', 'no']) await u.click(`#qCounter [data-qc="${k}"]`);
-  await u.click('#qCounter [data-qc="undo"]');
-  await u.click('#qCounter [data-qc="no"]');
-  await u.until('#qCounter [data-qc="ok"]', '3');
-  await u.until('#qCounter [data-qc="no"]', '1');
   await u.js('Timer.s.acc += 120000; 1'); // adianta o relógio: sessões com menos de 1 min não são salvas
   await u.click('#btnStop');
-  await u.untilOpen('qDlg');
-  check('parar abre o registro com o contador preenchido', await u.js("$('#qForm').total.value === '4' && $('#qForm').correct.value === '3'"));
-  await u.click('#qSubmit');
-  await u.untilOpen('qDlg', false);
-  await u.until('#today', '4');
+  await waitFor(() => u.js('Store.data.sessions.length === 1 && !Timer.isStarted()'), 'a sessão ser salva');
+  await u.until('#today', '2min');
 
   // histórico e estatísticas
   await u.click('#btnHistory');
   await u.untilOpen('histDlg');
-  await u.until('#histBody', '3/4');
-  check('histórico mostra a sessão e as questões', (await u.text('#histBody')).includes('Foco interrompido'));
+  await u.until('#histBody', 'Foco interrompido');
+  check('histórico mostra a sessão', (await u.text('#histBody')).includes('Arritmias'));
   await u.closeDialog('histDlg');
   await u.click('#btnStats');
   await u.untilOpen('statsDlg');
-  await u.until('#statsBody', '75,0%');
-  check('estatísticas somam as questões', true);
+  await u.until('#statsBody', 'Tempo focado');
+  check('estatísticas mostram o tempo de foco', (await u.text('#statsBody')).includes('2min') && !(await u.text('#statsBody')).includes('acerto'));
   await u.closeDialog('statsDlg');
 
-  // flashcard
-  await u.click('#btnCards');
-  await u.untilOpen('cardDlg');
-  await u.click('#cardTab [data-v="list"]');
-  await u.type('#cardForm [name="front"]', 'Pergunta de teste');
-  await u.type('#cardForm [name="back"]', 'Resposta de teste');
-  await u.click('#cardSubmit');
-  await u.until('#cardList', 'Pergunta de teste');
-  await u.click('#cardTab [data-v="study"]');
-  await u.click('#cardStudy [data-show]');
-  await u.until('#cardStudy', 'Resposta de teste');
-  await u.click('#cardStudy [data-grade="good"]');
-  await u.until('#cardStudy', 'Pronto!');
-  check('flashcard: cria e revisa', true);
-  await u.closeDialog('cardDlg');
-
-  // simulado
-  await u.click('#btnSims');
-  await u.untilOpen('simDlg');
-  await u.click('#simNew');
-  await u.type('#simRows input[data-k="total"]', '10');
-  await u.type('#simRows input[data-k="correct"]', '8');
-  await u.click('#simForm button[type="submit"]');
-  await u.until('#simBody', '80,0%');
-  check('simulado: lança e calcula a nota', true);
-  await u.closeDialog('simDlg');
+  // áreas e meta da semana em Ajustes
+  await u.click('#btnSettings');
+  await u.untilOpen('settingsDlg');
+  await waitFor(() => u.js("$$('#subjCards .scard').length === 5"), 'as áreas aparecerem em Ajustes');
+  await u.choose('#subjCards [data-f="goalH"]', '3');
+  await u.until('#week', '/ 3h');
+  check('meta da semana definida em Ajustes', true);
+  await u.closeDialog('settingsDlg');
 
   // tema, backup e restauração
   const backupFile = path.join(TMP, 'backup.json');
@@ -190,15 +167,15 @@ async function desktopFlow(port) {
   await u.click('[data-theme-opt="paper"]');
   await waitFor(() => u.js("document.documentElement.dataset.theme === 'paper'"), 'o tema mudar');
   await u.click('#btnExport');
-  await waitFor(() => { try { return JSON.parse(fs.readFileSync(backupFile, 'utf8')).questions.length === 1; } catch { return false; } }, 'o arquivo de backup');
+  await waitFor(() => { try { return JSON.parse(fs.readFileSync(backupFile, 'utf8')).sessions.length === 1; } catch { return false; } }, 'o arquivo de backup');
   check('backup exportado, sem credenciais', !fs.readFileSync(backupFile, 'utf8').includes('cloudToken'));
   await u.click('#btnClear');
-  await waitFor(() => u.js('Store.data.questions.length === 0'), 'apagar os dados');
+  await waitFor(() => u.js('Store.data.sessions.length === 0 && Store.data.subjects.length === 0'), 'apagar os dados');
   await u.cdp('DOM.enable');
   const { root } = await u.cdp('DOM.getDocument');
   const { nodeId } = await u.cdp('DOM.querySelector', { nodeId: root.nodeId, selector: '#fileImport' });
   await u.cdp('DOM.setFileInputFiles', { nodeId, files: [backupFile] });
-  await waitFor(() => u.js('Store.data.questions.length === 1 && Store.data.simulados.length === 1'), 'restaurar o backup');
+  await waitFor(() => u.js('Store.data.sessions.length === 1 && Store.data.subjects.length === 5 && Store.data.subjects[0].goalH === 3'), 'restaurar o backup');
   check('apaga e restaura pelo backup', true);
   await u.closeDialog('settingsDlg');
 
@@ -206,7 +183,7 @@ async function desktopFlow(port) {
   await u.js("Store.data.activeTaskId = Store.data.tasks[0].id; App.renderAll(); 1");
   await new Promise((resolve) => { win.webContents.once('did-finish-load', resolve); win.webContents.reload(); });
   await appReady(win);
-  await u.until('#taskList', 'Questões de Cardiologia');
+  await u.until('#taskList', 'Estudo de Cardiologia');
   check('dados continuam depois de reabrir', await u.js("document.documentElement.dataset.theme === 'paper'"));
 
   // ponte com o leitor (mesmas rotas que ele usa)
@@ -227,14 +204,14 @@ async function desktopFlow(port) {
   await u.untilOpen('histDlg');
   await u.until('#histBody', 'Leitura (Vetra)');
   await u.closeDialog('histDlg');
-  await u.click('#btnSubjects');
-  await u.untilOpen('subjDlg');
-  await u.click(`tr[data-tid="${topic.id}"] [data-note]`);
+  await u.click('#btnSettings');
+  await u.untilOpen('settingsDlg');
+  await u.click(`#subjCards [data-tid="${topic.id}"] [data-note]`);
   await u.untilOpen('noteDlg');
   await u.until('#notePdfs', 'Apostila');
   check('leitura no histórico e PDF nas anotações', true);
   await u.closeDialog('noteDlg');
-  await u.closeDialog('subjDlg');
+  await u.closeDialog('settingsDlg');
 
   // mini-timer
   await u.click('#btnMini');
@@ -272,7 +249,7 @@ async function phoneFlow() {
   await u.click('[data-wz-profile="concurso"]');
   await u.click('#welcomeDlg .dlg-foot [data-wz="skip"]');
   await u.untilOpen('welcomeDlg', false);
-  check('celular: barra de baixo com os nomes do perfil', await u.js("getComputedStyle($('.top-actions')).position === 'fixed'") && (await u.text('#btnSubjects')).includes('Matérias'));
+  check('celular: barra de baixo só com produtividade', await u.js("getComputedStyle($('.top-actions')).position === 'fixed' && ['btnSubjects', 'btnReviews', 'btnCards', 'btnSims'].every((id) => !document.getElementById(id)) && !!$('#btnStats').getClientRects().length"));
   await u.click('#btnAddTask');
   await u.untilOpen('taskDlg');
   await u.type('#taskForm [name="title"]', 'Lei seca');

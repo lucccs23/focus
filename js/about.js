@@ -4,10 +4,17 @@
    Proteção dos dados (armazenamento persistente e lembrete de
    backup), "Novidades" depois de cada atualização e "Sobre".
    ============================================================ */
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 
 // o que mudou em cada versão (a primeira é a atual)
 const CHANGELOG = [
+  ['1.4.0', [
+    'O Focus agora é só produtividade: timer, tarefas, metas e estatísticas do seu tempo de estudo.',
+    'Saíram as telas de erros, flashcards, simulados, provas-alvo, notas e redações, e o registro de questões.',
+    'Nada foi apagado: tudo o que você já tinha registrado continua guardado no aparelho, nos backups e na sincronização.',
+    'Matérias e assuntos agora ficam em Ajustes, com a meta de horas por semana. Também dá para criar na hora, ao criar uma tarefa.',
+    'Estatísticas e relatório semanal mostram tempo focado, pomodoros, constância e tempo por matéria.',
+  ]],
   ['1.3.0', [
     'Seus dados ficam mais protegidos: o app pede ao navegador para guardá-los de forma permanente e avisa quando faz tempo que você não salva uma cópia.',
     'Nova tela "Sobre", com a versão, privacidade e o link para indicar o Focus.',

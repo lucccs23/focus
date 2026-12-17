@@ -14,7 +14,6 @@ const MIN_LOG_MS = 60000; // sessões interrompidas com menos de 1 min não são
  *   acc       = tempo acumulado em trechos anteriores (pausas)
  *   segStart  = início do trecho atual (null = pausado)
  *   firstStart= primeiro "play" desta sessão (para o "tempo real decorrido")
- *   qc        = contador rápido de questões {c: acertos, w: erros, task}
  *
  * Timers personalizados (Ajustes): modo "p:<id>" é o foco e "pb:<id>" a pausa dele.
  */
@@ -42,7 +41,7 @@ const Timer = {
   },
 
   blank(mode, cycle) {
-    return { mode, total: this.durationFor(mode), acc: 0, segStart: null, firstStart: null, cycle: cycle || 0, qc: this.s?.qc || null };
+    return { mode, total: this.durationFor(mode), acc: 0, segStart: null, firstStart: null, cycle: cycle || 0 };
   },
   durationFor(mode) {
     if (mode === 'stopwatch') return 0;
@@ -169,27 +168,4 @@ const Timer = {
     else if (ms > 0) App.toast('Sessão com menos de 1 min — não foi salva');
     return sess;
   },
-
-  /* ---------- contador rápido de questões ---------- */
-  qc() { const t = Store.activeTask(); const q = this.s.qc; return q && t && q.task === t.id ? q : { c: 0, w: 0, task: t?.id || null }; },
-  count(ok) {
-    const q = this.qc();
-    if (!q.task) return;
-    if (ok) q.c++; else q.w++;
-    q.last = ok ? 'c' : 'w';
-    this.s.qc = q;
-    this.persist();
-    App.renderTimer();
-  },
-  undoCount() {
-    const q = this.qc();
-    if (q.c + q.w === 0) return;
-    // desfaz o último toque (guardado em q.last)
-    if (q.last === 'c' && q.c) q.c--; else if (q.w) q.w--; else q.c--;
-    q.last = null;
-    this.s.qc = q;
-    this.persist();
-    App.renderTimer();
-  },
-  resetCount() { this.s.qc = null; this.persist(); },
 };

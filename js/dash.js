@@ -36,19 +36,18 @@ const Dash = {
       return {
         label: i === 6 ? 'Hoje' : WEEKDAYS[new Date(a).getDay()].slice(0, 3),
         long: `${D.weekday(a)}, ${D.ddmm(a)}`,
-        f: sum(ss, (s) => s.ms), qt: sum(ss.filter((s) => s.taskType === 'questoes'), (s) => s.ms),
+        f: sum(ss, (s) => s.ms),
         p: ss.filter((s) => s.mode === 'pomodoro' && s.completed).length,
       };
     });
-    const qs = Store.allQuestions().filter((q) => q.date >= start);
-    const focus = sum(days, (x) => x.f), qt = sum(qs, (q) => q.total), qc = sum(qs, (q) => q.correct);
+    const focus = sum(days, (x) => x.f), pomos = sum(days, (x) => x.p);
     const goal = d.settings.dailyGoalMin * 60000, hit = days.filter((x) => x.f >= goal).length;
     const streak = this.streak();
     const kpi = (l, v, s) => `<div class="dk"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
 
     // mapa de constância: foco, todas as matérias (independe dos filtros das estatísticas)
-    const st = Stats.st, keep = { subject: st.subject, heat: st.heat };
-    st.subject = 'all'; st.heat = 'focus';
+    const st = Stats.st, keep = { subject: st.subject };
+    st.subject = 'all';
     const heat = Stats.heatmap();
     Object.assign(st, keep);
 
@@ -57,7 +56,7 @@ const Dash = {
       <div class="dash-kpis">
         ${kpi('Foco', Fmt.dur(focus), `média de ${Fmt.dur(focus / 7)} por dia`)}
         ${kpi('Meta diária', `${hit} de 7`, `dias com ${Fmt.dur(goal)} ou mais`)}
-        ${kpi('Questões', Fmt.int(qt), qt ? `${Fmt.pct(qc / qt)} de acerto` : 'nenhuma registrada')}
+        ${kpi('Pomodoros', Fmt.int(pomos), 'completos na semana')}
         ${kpi('Sequência', `${streak} dia${streak === 1 ? '' : 's'}`, 'seguidos com foco')}
       </div>
       <div class="chart dash-chart" id="chartDash"></div>
@@ -68,10 +67,10 @@ const Dash = {
     const hrs = maxF >= 2 * 3600000, unit = hrs ? 3600000 : 60000;
     Charts.bars($('#chartDash'), {
       data: days, height: 170,
-      stacks: [{ val: (x) => x.qt / unit, color: 'var(--accent-2)' }, { val: (x) => (x.f - x.qt) / unit, color: 'var(--accent)' }],
+      stacks: [{ val: (x) => x.f / unit, color: 'var(--accent)' }],
       yFmt: (v) => (hrs ? `${Fmt.dec(v, v % 1 ? 1 : 0)}h` : `${Math.round(v)}min`),
       empty: !maxF,
-      tip: (x) => `<b>${x.long}</b>${Fmt.dur(x.f)} de foco<br>${x.p} pomodoro${x.p === 1 ? '' : 's'} completo${x.p === 1 ? '' : 's'}${x.qt ? `<br>${Fmt.dur(x.qt)} em questões` : ''}`,
+      tip: (x) => `<b>${x.long}</b>${Fmt.dur(x.f)} de foco<br>${x.p} pomodoro${x.p === 1 ? '' : 's'} completo${x.p === 1 ? '' : 's'}`,
     });
   },
 };

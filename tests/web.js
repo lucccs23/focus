@@ -1,7 +1,7 @@
 'use strict';
 // Teste da versão web (celular/navegador), rodando num Chromium completo (Electron):
 //  - abre todas as telas de todos os perfis em 3 tamanhos (celular, tablet, PC) procurando erros e conteúdo fora da tela;
-//  - confere cálculos (nota líquida, notas da faculdade, flashcards, colar edital, termos do perfil);
+//  - confere cálculos (estatísticas de foco, termos do perfil) e que dados antigos (questões, cards…) continuam guardados;
 //  - confere o modo offline (service worker).
 // Uso: npm run test:web
 const { app, BrowserWindow } = require('electron');
@@ -36,15 +36,13 @@ const SWEEP = `(async () => {
     localStorage.removeItem('focolab.v1'); Store.load(); Timer.init(); $$('dialog[open]').forEach((d) => d.close());
     Store.data.settings.profile = prof; Store.data.settings.onboardDone = true; Store.data.settings.lastSeenVersion = APP_VERSION;
     Store.data.settings.profileExtra = prof === 'outro' ? ['concurso', 'vestibular', 'faculdade'] : []; Profile.apply();
-    const t = Profile.template(); if (t) Plan.loadTemplate(t); Store.seedDemo();
-    Store.data.settings.exams = [{ id: 'e', name: 'Prova', date: D.addDays(Date.now(), 50) }];
+    const t = Profile.template(); if (t) Templates.load(t); Store.seedDemo();
     Store.data.tasks.filter((x) => x.demo).slice(-3).forEach((x) => { x.archived = false; x.done = false; });
-    Store.data.activeTaskId = Store.data.tasks.find((x) => !x.archived && x.type === 'questoes')?.id || null;
+    Store.data.activeTaskId = Store.data.tasks.find((x) => !x.archived)?.id || null;
     App.renderAll(); chk(prof + '/início');
-    const opens = { Histórico: () => History.open(Date.now()), Matérias: () => Subjects.open(), Erros: () => Reviews.open(), Cards: () => Cards.open(), CardsLista: () => Cards.open('list'), CardsImportar: () => Cards.open('import'),
-      Simulados: () => Sims.open(), SimuladoNovo: () => { Sims.open(); Sims.openForm(null); $('#simForm').ce.checked = true; $('#simForm').ce.onchange?.(); }, Estatísticas: () => Stats.open(), Ajustes: () => Settings.open(),
-      Tarefa: () => App.openTask(), Questões: () => App.openQ({}), Relatório: () => Report.open(), ColarQuestões: () => Importer.open(), ColarEdital: () => Edital.open(), TelaInicial: () => Custom.openHome(),
-      Guia: () => $('#guideDlg').showModal(), Atalhos: () => $('#keysDlg').showModal(), Redações: () => { Essay.open(); Essay.openForm(null); }, Anotação: () => Subjects.openNote(Store.activeSubjects()[0]?.topics[0]?.id),
+    const opens = { Histórico: () => History.open(Date.now()), Matérias: () => Subjects.open(), Estatísticas: () => Stats.open(), Ajustes: () => Settings.open(),
+      Tarefa: () => App.openTask(), Relatório: () => Report.open(), TelaInicial: () => Custom.openHome(),
+      Guia: () => $('#guideDlg').showModal(), Atalhos: () => $('#keysDlg').showModal(), Anotação: () => Subjects.openNote(Store.activeSubjects()[0]?.topics[0]?.id),
       Tempo: () => History.openSess(null), BoasVindas: () => { Custom.renderWelcome(); $('#welcomeDlg').showModal(); }, Sobre: () => About.open() };
     for (const [name, fn] of Object.entries(opens)) { try { fn(); } catch (e) { issues.push(prof + '/' + name + ': ERRO ' + e.message); } chk(prof + '/' + name); $$('dialog[open]').forEach((d) => d.close()); }
     Custom.zen(true); chk(prof + '/modo foco'); Custom.zen(false);
@@ -56,15 +54,22 @@ const SWEEP = `(async () => {
 // cálculos das funções
 const UNITS = `(() => {
   const r = {};
-  r.notaLiquida = qNet({ total: 20, correct: 12, blank: 3 }) === 7 && qWrong({ total: 20, correct: 12, blank: 3 }) === 5;
-  Store.data.settings.passGrade = 7;
-  const c = College.calc({ grades: [{ name: 'P1', w: 4, v: 6 }, { name: 'P2', w: 4, v: null }, { name: 'T', w: 2, v: 9 }] });
-  r.faculdade = Math.abs(c.avg - 7) < 1e-9 && Math.abs(c.need - 7) < 1e-9;
-  const n1 = Cards.next({ interval: 0, ease: 2.5, reps: 0 }, 'good'), n2 = Cards.next({ interval: 3, ease: 2.5, reps: 2 }, 'good'), n3 = Cards.next({ interval: 10, ease: 2.5, reps: 3 }, 'again');
-  r.flashcards = n1.interval === 1 && n2.interval === 8 && n3.interval === 0 && n3.lapse;
-  const ed = Edital.parse('CONHECIMENTOS BÁSICOS: LÍNGUA PORTUGUESA: 1 Compreensão de textos. 2 Ortografia oficial. 3 Crase. 3.1 Casos especiais. INFORMÁTICA: 1 Windows. 2 Lei nº 8.112/1990.', false);
-  r.colarEdital = ed.length === 2 && ed[0].name === 'Língua Portuguesa' && ed[0].items.length === 3 && ed[1].items[1] === 'Lei nº 8.112/1990';
-  Profile.set('concurso'); r.termosConcurso = T.S === 'Matéria' && T.I === 'Banca';
+  // dados de quem usava a versão 1.3 (questões, revisões, simulados, cards, redações) continuam guardados
+  const old = { version: 2, settings: { profile: 'concurso', onboardDone: true, lastSeenVersion: APP_VERSION, navHidden: ['btnReviews', 'btnCards'], home: { order: ['exams', 'today'], parts: { counter: true } } },
+    subjects: [{ id: 's1', name: 'Português', color: '#c4623f', topics: [{ id: 't1', name: 'Crase', studied: true, pdfs: [{ fp: 'C:/x.pdf', name: 'x.pdf', page: 2 }] }], goalH: 2, goalQ: 50, weight: 2, grades: [{ name: 'P1', w: 1, v: 8 }] }],
+    tasks: [{ id: 'k1', title: 'Questões de crase', subjectId: 's1', topicId: 't1', type: 'questoes', est: 1, pomos: 1, focusMs: 1500000, done: false, archived: false, createdAt: 1 }],
+    sessions: [{ id: 'x1', start: Date.now() - 3600000, end: Date.now() - 2100000, ms: 1500000, mode: 'pomodoro', completed: true, taskId: 'k1', subjectId: 's1', topicId: 't1', taskType: 'questoes' }],
+    questions: [{ id: 'q1', date: 1, subjectId: 's1', total: 10, correct: 7 }], reviews: [{ id: 'r1', subjectId: 's1', due: 1, stage: 0, done: false }],
+    simulados: [{ id: 'm1', name: 'S1', date: 1, rows: [{ subjectId: 's1', total: 10, correct: 6 }] }], cards: [{ id: 'c1', front: 'a', back: 'b', subjectId: 's1' }], essays: [{ id: 'e1', date: 1, c: [120, 120, 120, 120, 120] }] };
+  localStorage.setItem('focolab.v1', JSON.stringify(old)); Store.load(); Profile.apply(); Custom.applyHome(); Custom.applyNav();
+  App.renderAll(); Stats.open(); Stats.render(); History.open(Date.now()); Settings.open(); $$('dialog[open]').forEach((d) => d.close()); Store.save();
+  const back = JSON.parse(localStorage.getItem('focolab.v1'));
+  r.dadosAntigosGuardados = ['questions', 'reviews', 'simulados', 'cards', 'essays'].every((k) => back[k].length === 1 && back[k][0].id === old[k][0].id)
+    && back.subjects[0].goalQ === 50 && back.subjects[0].topics[0].pdfs.length === 1 && back.tasks[0].type === 'questoes';
+  r.botoesAntigosForaDoMais = $('#btnMore').hidden === true;
+  const c = Stats.compute();
+  r.estatisticasDeFoco = c.focus === 1500000 && c.pomos === 1 && c.sessions === 1;
+  Profile.set('concurso'); r.termosConcurso = T.S === 'Matéria' && T.P === 'Assunto';
   Profile.set('faculdade'); r.termosFaculdade = T.SS === 'Disciplinas' && T.nav === 'Matérias';
   Profile.set('residencia'); r.termosResidencia = T.S === 'Área' && T.p === 'tema';
   r.semanaDomingo = (Store.data.settings.weekStart = '0', new Date(D.weekStart(Date.now())).getDay() === 0); Store.data.settings.weekStart = 1;

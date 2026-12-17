@@ -26,7 +26,6 @@ const App = {
   audioCtx: null,
   _cache: {},
   editingTaskId: null,
-  editingQId: null,
 
   init() {
     Store.load();
@@ -37,15 +36,7 @@ const App = {
     Stats.init();
     History.init();
     Subjects.init();
-    Reviews.init();
-    Sims.init();
     Report.init();
-    Importer.init();
-    Edital.init();
-    Essay.init();
-    College.init();
-    Plan.init();
-    Cards.init();
     Cloud.bind();
     Account.bind();
     Dash.init();
@@ -59,7 +50,7 @@ const App = {
     this.renderAll();
     setInterval(() => { Timer.tick(); this.renderTimer(); }, 250);
     document.addEventListener('visibilitychange', () => { Timer.tick(); this.renderTimer(); });
-    // virada do dia: atualiza "Hoje", metas e revisões
+    // virada do dia: atualiza "Hoje" e as metas
     let lastDay = D.key(Date.now());
     setInterval(() => { const k = D.key(Date.now()); if (k !== lastDay) { lastDay = k; this.renderAll(); } Backup.run(false); }, 60000);
     Backup.run(false);
@@ -81,10 +72,6 @@ const App = {
     $('#btnStats').onclick = () => Stats.open();
     $('#btnSettings').onclick = () => Settings.open();
     $('#btnHistory').onclick = () => History.open(Date.now());
-    $('#btnSubjects').onclick = () => Subjects.open();
-    $('#btnReviews').onclick = () => Reviews.open();
-    $('#btnSims').onclick = () => Sims.open();
-    $('#btnCards').onclick = () => Cards.open();
     $('#btnSound').onclick = (e) => Sound.menu(e.currentTarget);
     $('#btnKeys').onclick = () => $('#keysDlg').showModal();
     $('#btnGuide').onclick = () => $('#guideDlg').showModal();
@@ -109,13 +96,6 @@ const App = {
     const tf = $('#taskForm');
     Pick.bind(tf);
     tf.onsubmit = (e) => { e.preventDefault(); this.saveTask(); };
-
-    const qf = $('#qForm');
-    Pick.bind(qf);
-    qf.taskId.onchange = () => this.syncQForm();
-    qf.total.oninput = qf.correct.oninput = qf.blank.oninput = () => this.syncQForm();
-    qf.ce.onchange = () => { $('#qBlankWrap').hidden = !qf.ce.checked; this.syncQForm(); };
-    qf.onsubmit = (e) => { e.preventDefault(); this.saveQuestions(); };
 
     document.addEventListener('keydown', (e) => this.onKey(e));
     window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => this.applyTheme());
@@ -145,7 +125,6 @@ const App = {
     btn.onclick = () => dk.toggleMini();
     dk.onMiniState((open) => btn.classList.toggle('on', open));
     dk.onCommand((c) => {
-      const qWasOpen = $('#qDlg').open;
       if (c === 'toggle') Timer.toggle();
       else if (c === 'skip') this.skip();
       else if (c === 'stop') this.stop();
@@ -154,7 +133,6 @@ const App = {
         const m = c.slice(5);
         if (Timer.modeDef(m)) { if (m !== Timer.s.mode) Timer.setMode(m); if (!Timer.running) Timer.toggle(); }
       }
-      if (!qWasOpen && $('#qDlg').open) dk.command('show'); // abriu o pedido de registro de questões
     });
     dk.setPrefs?.({ closeToTray: !!Store.data.settings.closeToTray });
     // Leitor de Estudos: sessões de leitura e PDFs ligados aos temas
@@ -247,19 +225,15 @@ const App = {
     const k = e.key.toLowerCase();
     const map = {
       ' ': () => Timer.toggle(), n: () => this.skip(), r: () => this.stop(),
-      e: () => Stats.open(), t: () => this.openTask(), m: () => window.desktop?.toggleMini(), q: () => this.openQ({ taskId: Store.activeTask()?.id }),
+      e: () => Stats.open(), t: () => this.openTask(), m: () => window.desktop?.toggleMini(),
       '?': () => $('#keysDlg').showModal(),
-      h: () => History.open(Date.now()), d: () => Subjects.open(), c: () => Reviews.open(), s: () => Sims.open(), f: () => Cards.open(), z: () => Custom.zen(),
+      h: () => History.open(Date.now()), z: () => Custom.zen(),
       1: () => Timer.setMode('pomodoro'), 2: () => Timer.setMode('short'), 3: () => Timer.setMode('long'), 4: () => Timer.setMode('stopwatch'),
     };
     if (map[k]) { e.preventDefault(); this.closeMenu(); map[k](); }
   },
 
-  stop() {
-    const t = Store.activeTask();
-    const sess = Timer.stop();
-    if (sess && t?.type === 'questoes' && Store.data.settings.askQuestions) this.openQ({ taskId: t.id });
-  },
+  stop() { Timer.stop(); },
   skip() { Timer.s.mode === 'stopwatch' ? this.stop() : Timer.skip(); },
 
   onTimerComplete(wasMode, msg, live, wasFocus) {
@@ -272,8 +246,6 @@ const App = {
     window.desktop?.attention();
     const st = Store.data.settings;
     if (st.notify && 'Notification' in window && Notification.permission === 'granted') this.notify(msg);
-    const t = Store.activeTask();
-    if (wasFocus && wasMode !== 'stopwatch' && t?.type === 'questoes' && st.askQuestions) this.openQ({ taskId: t.id });
   },
 
   /* ---------- app instalado (celular/tablet) ---------- */
@@ -330,18 +302,11 @@ const App = {
     this.renderTasks();
     this.renderToday();
     Week.render();
-    Reviews.renderPanel();
-    Plan.render();
     About.renderBackupBar();
-    College.render();
     Dash.render();
-    const cd = Cards.due().length, cb = $('#cardBadge');
-    cb.hidden = !cd;
-    cb.textContent = cd > 99 ? '99+' : cd;
     Store.save();
     if (Stats.isOpen()) Stats.render();
     if (Subjects.isOpen()) Subjects.render();
-    if (Cards.isOpen()) Cards.render();
   },
 
   set(sel, prop, val) { // evita mexer no DOM sem necessidade (render a cada 250ms)
@@ -381,14 +346,6 @@ const App = {
     this.set('#activeTask', 'innerHTML', t
       ? `Trabalhando em: <b>${esc(t.title)}</b> <span class="caret">▾</span>`
       : (def.focus ? `Nenhuma tarefa ativa — <u>escolher tarefa</u> <span class="caret">▾</span>` : ''));
-    // contador rápido de questões (tarefa de questões ativa)
-    const qc = Timer.qc(), showQc = t?.type === 'questoes';
-    $('#qCounter').hidden = !showQc;
-    if (showQc) this.set('#qCounter', 'innerHTML', `
-      <button class="btn qc-ok" data-qc="ok" title="Acertei"><b>✓</b> Acertei <span>${qc.c}</span></button>
-      <button class="btn qc-no" data-qc="no" title="Errei"><b>✗</b> Errei <span>${qc.w}</span></button>
-      <button class="kebab" data-qc="undo" title="Desfazer o último" aria-label="Desfazer"${qc.c + qc.w ? '' : ' disabled'}>↺</button>
-      ${qc.c + qc.w ? `<button class="link" data-qc="save">registrar ${qc.c + qc.w}</button>` : ''}`);
 
     const now = Date.now();
     this.set('#realtime', 'textContent', started
@@ -411,49 +368,37 @@ const App = {
   renderToday() {
     const d = Store.data, t0 = D.sod(Date.now());
     const ss = d.sessions.filter((s) => s.end >= t0);
-    const qs = Store.allQuestions().filter((q) => q.date >= t0);
     const focus = sum(ss, (s) => s.ms);
     const pomos = ss.filter((s) => s.mode === 'pomodoro' && s.completed).length;
-    const qt = sum(qs, (q) => q.total), qc = sum(qs, (q) => q.correct);
+    const done = d.tasks.filter((t) => t.done && t.doneAt >= t0).length;
     const goal = d.settings.dailyGoalMin * 60000;
     const pct = Math.min(100, (focus / goal) * 100);
-    const gq = +d.settings.dailyGoalQ || 0, pq = gq ? Math.min(100, (qt / gq) * 100) : 0;
     $('#today').innerHTML = `
       <div class="today-row">
         <span><b>Hoje</b></span>
         <span><b>${pomos}</b> pomodoro${pomos === 1 ? '' : 's'}</span>
         <span><b>${Fmt.dur(focus)}</b> de foco · meta ${Fmt.dur(goal)}</span>
-        <span><b>${Fmt.int(qt)}</b> questões${gq ? ` · meta ${Fmt.int(gq)}` : ''}${qt ? ` · ${Fmt.pct(qc / qt)} de acerto` : ''}</span>
+        <span><b>${done}</b> tarefa${done === 1 ? '' : 's'} concluída${done === 1 ? '' : 's'}</span>
       </div>
-      <div class="bar" title="${Math.round(pct)}% da meta diária de foco"><i style="width:${pct.toFixed(1)}%"></i></div>
-      ${gq ? `<div class="bar bar-q" title="${Math.round(pq)}% da meta diária de questões"><i style="width:${pq.toFixed(1)}%"></i></div>` : ''}`;
+      <div class="bar" title="${Math.round(pct)}% da meta diária de foco"><i style="width:${pct.toFixed(1)}%"></i></div>`;
   },
 
   renderTasks() {
     const d = Store.data, showDone = d.settings.showDone;
-    const qBy = new Map();
-    d.questions.forEach((q) => {
-      if (!q.taskId) return;
-      const o = qBy.get(q.taskId) || { t: 0, c: 0 };
-      o.t += q.total; o.c += q.correct;
-      qBy.set(q.taskId, o);
-    });
     const list = d.tasks.filter((t) => !t.archived && (showDone || !t.done))
       .sort((a, b) => (a.done - b.done) || (a.createdAt - b.createdAt));
     const el = $('#taskList');
     if (!list.length) {
-      el.innerHTML = `<li class="empty">${d.tasks.some((t) => !t.archived) ? 'Todas as tarefas estão concluídas.' : `Nenhuma tarefa ainda. Crie uma para vincular o tempo de foco e as questões a uma ${T.s}.`}</li>`;
+      el.innerHTML = `<li class="empty">${d.tasks.some((t) => !t.archived) ? 'Todas as tarefas estão concluídas.' : `Nenhuma tarefa ainda. Crie uma para vincular o tempo de foco a uma ${T.s}.`}</li>`;
       return;
     }
     el.innerHTML = list.map((t) => {
-      const q = qBy.get(t.id);
       const meta = [`<span class="tag" style="--c:${Store.subjectColor(t.subjectId)}">${esc(Store.label(t.subjectId, t.topicId))}</span>`];
       if (t.focusMs) meta.push(`<span>${Fmt.dur(t.focusMs)} de foco</span>`);
-      if (q) meta.push(`<span>${Fmt.int(q.t)} questões · ${Fmt.pct(q.c / q.t)}</span>`);
       const active = d.activeTaskId === t.id && !t.done;
       return `<li class="task${active ? ' active' : ''}${t.done ? ' done' : ''}" data-id="${t.id}">
         <button class="chk" data-act="done" title="${t.done ? 'Reabrir' : 'Concluir'}" aria-label="${t.done ? 'Reabrir tarefa' : 'Concluir tarefa'}">${ICON.check}</button>
-        <span class="ticon" title="${t.type === 'questoes' ? 'Questões' : 'Estudo'}">${t.type === 'questoes' ? ICON.list : ICON.book}</span>
+        <span class="ticon">${ICON.book}</span>
         <div class="tmain"><div class="ttitle">${esc(t.title)}</div><div class="tmeta">${meta.join('')}</div></div>
         <span class="tprog" title="Pomodoros concluídos / estimados">${t.pomos || 0}/${t.est || 1}</span>
         <button class="kebab" data-act="menu" aria-label="Opções da tarefa">${ICON.dots}</button>
@@ -482,23 +427,20 @@ const App = {
     t.done = !t.done;
     t.doneAt = t.done ? Date.now() : null;
     if (t.done && Store.data.activeTaskId === t.id) Store.data.activeTaskId = null;
-    // concluir uma tarefa de estudo com assunto marca a teoria do assunto como estudada
-    const topic = Store.topic(t.topicId);
-    if (t.done && t.type === 'estudo' && topic && !topic.studied) { topic.studied = true; this.toast(`“${topic.name}” marcado como estudado`); }
     this.renderAll();
-    if (t.done && t.type === 'questoes' && !Store.data.questions.some((q) => q.taskId === t.id)) this.openQ({ taskId: t.id });
   },
 
   taskMenu(anchor, t) {
     const d = Store.data;
     const items = [];
     if (!t.done) items.push({ label: d.activeTaskId === t.id ? 'Desmarcar como ativa' : 'Definir como ativa', fn: () => this.setActive(t) });
-    if (t.type === 'questoes') items.push({ label: 'Registrar questões', fn: () => this.openQ({ taskId: t.id }) });
     items.push({ label: 'Editar', fn: () => this.openTask(t) });
+    // anotações do assunto (com os PDFs ligados pelo Vetra)
+    if (Store.topic(t.topicId)) items.push({ label: `Anotações do ${T.p}`, fn: () => Subjects.openNote(t.topicId) });
     items.push('-');
     items.push({ label: 'Arquivar (some da lista, fica nas estatísticas)', fn: () => { t.archived = true; if (d.activeTaskId === t.id) d.activeTaskId = null; this.renderAll(); } });
     items.push({ label: 'Excluir', danger: true, fn: () => {
-      if (!confirm(`Excluir "${t.title}"?\nO tempo e as questões já registrados continuam nas estatísticas.`)) return;
+      if (!confirm(`Excluir "${t.title}"?\nO tempo já registrado continua nas estatísticas.`)) return;
       d.tasks = d.tasks.filter((x) => x.id !== t.id);
       if (d.activeTaskId === t.id) d.activeTaskId = null;
       this.renderAll();
@@ -511,7 +453,6 @@ const App = {
     const doneCount = d.tasks.filter((t) => t.done && !t.archived).length;
     this.openMenu(anchor, [
       { label: 'Nova tarefa', fn: () => this.openTask() },
-      { label: 'Registrar questões avulsas', fn: () => this.openQ({}) },
       { label: 'Adicionar tempo estudado fora do app', fn: () => { History.open(Date.now()); History.openSess(null); } },
       '-',
       { label: d.settings.showDone ? 'Ocultar concluídas' : 'Mostrar concluídas', fn: () => { d.settings.showDone = !d.settings.showDone; this.renderAll(); } },
@@ -524,7 +465,6 @@ const App = {
     const f = $('#taskForm');
     $('#taskDlgTitle').textContent = t ? 'Editar tarefa' : 'Nova tarefa';
     f.title.value = t?.title || '';
-    f.type.value = t?.type || 'estudo';
     const a = Store.activeTask();
     Pick.fill(f, t ? t.subjectId : a?.subjectId, t ? t.topicId : null);
     f.est.value = t?.est || 1;
@@ -540,111 +480,19 @@ const App = {
     if (pick.error) return err(pick.error, pick.el);
     let title = f.title.value.trim();
     // sem título: usa "Estudo de Matéria — Assunto"
-    if (!title && pick.subjectId) title = `${f.type.value === 'questoes' ? 'Questões' : 'Estudo'} de ${Store.label(pick.subjectId, pick.topicId).replace(' · ', ' — ')}`;
+    if (!title && pick.subjectId) title = `Estudo de ${Store.label(pick.subjectId, pick.topicId).replace(' · ', ' — ')}`;
     if (!title) return err(`Dê um título para a tarefa (ou escolha uma ${T.s}).`, f.title);
     const est = Math.min(50, Math.max(1, Math.round(+f.est.value || 1)));
-    const type = f.type.value === 'questoes' ? 'questoes' : 'estudo';
     const d = Store.data;
     const t = Store.task(this.editingTaskId);
-    if (t) Object.assign(t, { title, subjectId: pick.subjectId, topicId: pick.topicId, est, type });
+    if (t) Object.assign(t, { title, subjectId: pick.subjectId, topicId: pick.topicId, est });
     else {
-      const nt = { id: uid(), title, subjectId: pick.subjectId, topicId: pick.topicId, type, est, pomos: 0, focusMs: 0, done: false, archived: false, createdAt: Date.now() };
+      const nt = { id: uid(), title, subjectId: pick.subjectId, topicId: pick.topicId, type: 'estudo', est, pomos: 0, focusMs: 0, done: false, archived: false, createdAt: Date.now() };
       d.tasks.push(nt);
       if (!Store.activeTask()) d.activeTaskId = nt.id;
     }
     $('#taskDlg').close();
     this.renderAll();
-  },
-
-  /* ---------- questões (registrar e editar) ---------- */
-  openQ({ taskId = null, editId = null, date = null } = {}) {
-    const f = $('#qForm');
-    const q = editId ? Store.data.questions.find((x) => x.id === editId) : null;
-    this.editingQId = q?.id || null;
-    const curTask = q ? q.taskId : taskId;
-    $('#qDlgTitle').textContent = q ? 'Editar registro de questões' : 'Registrar questões';
-    $('#qSubmit').textContent = q ? 'Salvar' : 'Registrar';
-    const tasks = Store.data.tasks.filter((t) => t.type === 'questoes' && (!t.archived || t.id === curTask));
-    f.taskId.innerHTML = '<option value="">Sem tarefa (questões avulsas)</option>'
-      + tasks.map((t) => `<option value="${t.id}">${esc(t.title)}${t.done ? ' ✓' : ''}</option>`).join('');
-    f.taskId.value = tasks.some((t) => t.id === curTask) ? curTask : '';
-    const a = Store.activeTask();
-    Pick.fill(f, q ? q.subjectId : a?.subjectId, q ? q.topicId : a?.topicId);
-    const qc = Timer.qc();
-    const useQc = !q && qc.task && qc.task === (tasks.some((t) => t.id === curTask) ? curTask : null) && qc.c + qc.w > 0;
-    f.total.value = q ? q.total : useQc ? qc.c + qc.w : '';
-    f.correct.value = q ? q.correct : useQc ? qc.c : '';
-    f.date.value = D.key(q ? q.date : date ?? Date.now());
-    f.ce.checked = q ? !!q.ce : Profile.has('ce') && !!Store.data.settings.ceDefault;
-    f.blank.value = q?.blank || '';
-    $('#qBlankWrap').hidden = !f.ce.checked;
-    f.inst.value = q ? q.inst || '' : this._lastInst || '';
-    Plan.refreshInst?.();
-    f.review.checked = true;
-    f.note.value = '';
-    $('#qReviewWrap').hidden = !!q;
-    $('#qErr').textContent = '';
-    this.syncQForm();
-    $('#qDlg').showModal();
-    f.total.focus();
-  },
-
-  syncQForm() {
-    const f = $('#qForm');
-    const t = Store.task(f.taskId.value);
-    $('#qSubjWrap').hidden = !!t;
-    if (t) { $('[data-new="subject"]', f).hidden = true; $('[data-new="topic"]', f).hidden = true; } else Pick.toggleNew(f);
-    const wrong = Math.round(+f.total.value || 0) - Math.round(+f.correct.value || 0);
-    const hints = [];
-    if (t) {
-      const prev = Store.data.questions.filter((q) => q.taskId === t.id && q.id !== this.editingQId);
-      const pt = sum(prev, (q) => q.total), pc = sum(prev, (q) => q.correct);
-      hints.push(`${Store.label(t.subjectId, t.topicId)} · ${Fmt.dur(t.focusMs || 0)} de foco nesta tarefa` + (pt ? ` · já registradas ${Fmt.int(pt)} questões (${Fmt.pct(pc / pt)})` : ''));
-    }
-    if (!this.editingQId && f.total.value && f.correct.value !== '' && wrong === 0) hints.push('Sem erros, nenhuma revisão será agendada (a não ser que escreva uma anotação).');
-    $('#qHint').textContent = hints.join(' ');
-  },
-
-  saveQuestions() {
-    const f = $('#qForm');
-    const total = Math.round(+f.total.value), correct = Math.round(+f.correct.value);
-    const err = (m, el) => { $('#qErr').textContent = m; el?.focus(); };
-    if (!(total >= 1)) return err('Informe quantas questões você fez.', f.total);
-    if (f.correct.value === '' || correct < 0) return err('Informe quantas você acertou.', f.correct);
-    if (correct > total) return err('Os acertos não podem passar do total de questões.', f.correct);
-    const ce = !!f.ce.checked && Profile.has('ce');
-    const blank = ce ? Math.max(0, Math.round(+f.blank.value || 0)) : 0;
-    if (correct + blank > total) return err('Acertos + em branco passam do total de questões.', f.blank);
-    if (!f.date.value) return err('Escolha a data.', f.date);
-    const t = Store.task(f.taskId.value);
-    let subjectId, topicId;
-    if (t) ({ subjectId, topicId } = t);
-    else {
-      const pick = Pick.read(f);
-      if (pick.error) return err(pick.error, pick.el);
-      ({ subjectId, topicId } = pick);
-    }
-    const d = Store.data;
-    const inst = f.inst.value.trim().slice(0, 40);
-    this._lastInst = inst;
-    const q = d.questions.find((x) => x.id === this.editingQId);
-    if (q) {
-      const date = f.date.value === D.key(q.date) ? q.date : D.fromKey(f.date.value) + 12 * 3600000;
-      Object.assign(q, { taskId: t?.id ?? null, subjectId: subjectId ?? null, topicId: topicId ?? null, total, correct, date, inst, ce, blank });
-      d.reviews.forEach((r) => { if (r.qId === q.id && !r.done) Object.assign(r, { wrong: qWrong(q), subjectId: q.subjectId, topicId: q.topicId }); });
-      this.toast('Registro atualizado');
-    } else {
-      const date = f.date.value === D.key(Date.now()) ? Date.now() : D.fromKey(f.date.value) + 12 * 3600000;
-      const nq = { id: uid(), date, taskId: t?.id ?? null, subjectId: subjectId ?? null, topicId: topicId ?? null, total, correct, inst, ce, blank };
-      d.questions.push(nq);
-      const note = f.note.value.trim();
-      const rv = f.review.checked ? Store.scheduleReview({ subjectId: nq.subjectId, topicId: nq.topicId, wrong: qWrong(nq), note, from: date, qId: nq.id }) : null;
-      if (Timer.qc().task && Timer.qc().task === nq.taskId) Timer.resetCount();
-      this.toast(`Registrado: ${total} questões · ${ce ? `líquida ${Fmt.pct(qNet(nq) / total)}` : Fmt.pct(correct / total)}${rv ? ` · revisão em ${D.ddmm(rv.due)}` : ''}`);
-    }
-    $('#qDlg').close();
-    this.renderAll();
-    History.render();
   },
 
   /* ---------- menu, toast, som ---------- */
@@ -726,7 +574,7 @@ const Backup = {
 
 /* ---------- configurações ---------- */
 const Settings = {
-  open() { this.fill(); $('#settingsDlg').showModal(); },
+  open() { this.fill(); $('#settingsDlg').showModal(); Subjects.render(); },
 
   renderThemes() {
     const cur = THEMES[Store.data.settings.theme] ? Store.data.settings.theme : 'system';
@@ -757,7 +605,7 @@ const Settings = {
     Custom.renderLook();
     Custom.renderNav();
     Custom.renderPresets();
-    Custom.renderSteps();
+    Subjects.render();
     $('#wakeWrap').hidden = !!window.desktop || !navigator.wakeLock;
     $('#dataHint').textContent = window.desktop
       ? 'Tudo fica salvo neste computador. Exporte um backup de vez em quando.'
@@ -809,7 +657,6 @@ const Settings = {
     const dlg = $('#settingsDlg');
     dlg.addEventListener('change', (e) => { const i = e.target.closest('[data-set]'); if (i) this.onSetting(i); });
     dlg.addEventListener('input', (e) => { if (e.target.type === 'range') this.onSetting(e.target); });
-    $('#btnOpenSubjects').onclick = () => { dlg.close(); Subjects.open(); };
     $('#themeGrid').onclick = (e) => {
       const b = e.target.closest('[data-theme-opt]');
       if (!b) return;
@@ -829,8 +676,6 @@ const Settings = {
       s.profileExtra = e.target.checked ? [...new Set([...(s.profileExtra || []), k])] : (s.profileExtra || []).filter((x) => x !== k);
       Store.save(); Profile.apply(); App.renderAll(); this.fill();
     };
-    $('#btnCloseSem').onclick = () => { College.closeSemester(); this.fill(); };
-    $('#btnEssays2').onclick = () => { $('#settingsDlg').close(); Essay.open(); };
     $('#profileSel').onchange = (e) => {
       if (!e.target.value) return;
       Profile.set(e.target.value);
@@ -840,12 +685,11 @@ const Settings = {
     $('#aboutShare').onclick = () => $('#btnShare').click();
     $('#btnShare').onclick = () => {
       const url = appUrl();
-      const text = 'Focus: pomodoro, questões, revisões e estatísticas para estudar. Funciona no celular e no computador, e cada pessoa usa com os próprios dados.';
+      const text = 'Focus: pomodoro, tarefas, metas e estatísticas de produtividade para estudar. Funciona no celular e no computador, e cada pessoa usa com os próprios dados.';
       if (navigator.share && !window.desktop) navigator.share({ title: 'Focus', text, url }).catch(() => {});
       else navigator.clipboard?.writeText(url).then(() => App.toast('Link copiado — é só colar e mandar')).catch(() => App.toast(url));
     };
     $('#presetForm').onsubmit = (e) => { e.preventDefault(); Custom.addPreset(e.target); };
-    $('#stepsInput').onchange = (e) => Custom.saveSteps(e.target);
     dlg.addEventListener('click', (e) => { const b = e.target.closest('[data-test-alarm]'); if (b) Custom.alarm(b.dataset.testAlarm, true); });
     $('#fileImport').onchange = (e) => this.importData(e.target.files[0], this._merge).finally(() => { e.target.value = ''; });
     $('#btnDemo').onclick = () => {
@@ -855,7 +699,7 @@ const Settings = {
       App.renderAll();
     };
     $('#btnClear').onclick = () => {
-      if (!confirm('Apagar TODOS os dados (tarefas, sessões, questões, simulados, revisões e configurações)?\nIsso não pode ser desfeito. Considere exportar um backup antes.')) return;
+      if (!confirm('Apagar TODOS os dados (tarefas, sessões, matérias e configurações)?\nIsso não pode ser desfeito. Considere exportar um backup antes.')) return;
       const deviceId = Store.data.settings.deviceId;
       Store.data = Store.fresh();
       Store.data.settings.deviceId = deviceId;
@@ -961,21 +805,16 @@ const Settings = {
     return true;
   },
 
-  // planilha única (abre no Excel): uma linha por sessão, registro de questões ou área de simulado
+  // planilha única (abre no Excel): uma linha por sessão de foco
   exportCsv() {
     const d = Store.data;
     const cell = (v) => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
     const dt = (ts) => D.ddmmyy(ts).replace(/\/(\d\d)$/, (m, y) => `/20${y}`);
-    const rows = [['Tipo', 'Data', 'Hora', `${T.S}`, `${T.P}`, 'Minutos de foco', 'Questões', 'Acertos', '% acerto', `${T.I}`, 'Tarefa / simulado']];
+    const rows = [['Tipo', 'Data', 'Hora', `${T.S}`, `${T.P}`, 'Minutos de foco', 'Pomodoro completo', 'Tarefa']];
     d.sessions.slice().sort((a, b) => a.start - b.start).forEach((s) => rows.push([
       s.manual ? 'Tempo manual' : s.mode === 'stopwatch' ? 'Cronômetro' : 'Pomodoro', dt(s.start), Fmt.time(s.start),
-      Store.subjectName(s.subjectId), s.topicId ? Store.topicName(s.topicId) : '', Math.round(s.ms / 60000), '', '', '', '', Store.task(s.taskId)?.title || '']));
-    d.questions.slice().sort((a, b) => a.date - b.date).forEach((q) => rows.push([
-      'Questões', dt(q.date), Fmt.time(q.date), Store.subjectName(q.subjectId), q.topicId ? Store.topicName(q.topicId) : '', '',
-      q.total, q.correct, q.total ? Fmt.dec((q.correct / q.total) * 100) : '', q.inst || '', Store.task(q.taskId)?.title || '']));
-    d.simulados.slice().sort((a, b) => a.date - b.date).forEach((sim) => sim.rows.forEach((r) => rows.push([
-      'Simulado', dt(sim.date), Fmt.time(sim.date), Store.subjectName(r.subjectId), '', '', r.total, r.correct,
-      r.total ? Fmt.dec((r.correct / r.total) * 100) : '', sim.inst || '', sim.name])));
+      Store.subjectName(s.subjectId), s.topicId ? Store.topicName(s.topicId) : '', Math.round(s.ms / 60000),
+      s.mode === 'pomodoro' && s.completed ? 'sim' : '', Store.task(s.taskId)?.title || '']));
     const csv = '\ufeff' + rows.map((r) => r.map(cell).join(';')).join('\r\n');
     this.saveFile(new Blob([csv], { type: 'text/csv' }), `focus-registros-${D.key(Date.now())}.csv`, 'Registros do Focus');
   },
@@ -993,7 +832,7 @@ const Settings = {
       const d = JSON.parse(await file.text());
       if (!d || !Array.isArray(d.tasks) || !Array.isArray(d.sessions)) throw new Error('formato');
       if (merge) {
-        if (!confirm(`Juntar o backup com os dados atuais?\nNada daqui é apagado; o que só existe no backup é adicionado.\n${d.sessions.length} sessões · ${(d.questions || []).length} registros de questões no arquivo`)) return;
+        if (!confirm(`Juntar o backup com os dados atuais?\nNada daqui é apagado; o que só existe no backup é adicionado.\n${d.tasks.length} tarefas · ${d.sessions.length} sessões no arquivo`)) return;
         delete d.exportedAt;
         const cur = Store.data;
         const out = Sync.merge(cur, Store.normalize(d));
@@ -1008,7 +847,7 @@ const Settings = {
         App.toast('Backup juntado aos dados deste aparelho');
         return;
       }
-      if (!confirm(`Substituir os dados atuais pelo backup?\n${d.tasks.length} tarefas · ${d.sessions.length} sessões · ${(d.questions || []).length} registros de questões`)) return;
+      if (!confirm(`Substituir os dados atuais pelo backup?\n${d.tasks.length} tarefas · ${d.sessions.length} sessões`)) return;
       delete d.exportedAt;
       const cur = Store.data;
       const keep = {};

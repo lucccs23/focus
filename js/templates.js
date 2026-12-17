@@ -6,6 +6,40 @@
    ============================================================ */
 const mkTpl = (list) => list.map(([name, color, topics]) => [name, color, topics.map((t) => (Array.isArray(t) ? t : [t, 'm']))]);
 
+/* ---------- residência: modelo resumido ---------- */
+const RES_TEMPLATE = [
+  ['Clínica Médica', '#c4623f', [
+    ['Cardiologia', 'a'], ['Endocrinologia', 'a'], ['Gastroenterologia e Hepatologia', 'a'], ['Infectologia', 'a'],
+    ['Pneumologia', 'm'], ['Nefrologia', 'm'], ['Hematologia', 'm'], ['Reumatologia', 'm'], ['Neurologia', 'm'],
+    ['Emergências clínicas', 'a'], ['Psiquiatria', 'b'], ['Dermatologia', 'b'], ['Geriatria', 'b'],
+  ]],
+  ['Cirurgia', '#4f6d8f', [
+    ['Trauma (ATLS)', 'a'], ['Abdome agudo', 'a'], ['Hérnias da parede abdominal', 'a'], ['Vias biliares e pâncreas', 'a'],
+    ['Esôfago, estômago e intestino', 'm'], ['Proctologia', 'm'], ['Pré e pós-operatório', 'm'], ['Queimaduras', 'm'],
+    ['Urologia', 'm'], ['Cirurgia vascular', 'b'], ['Cirurgia pediátrica', 'b'], ['Cabeça, pescoço e tireoide', 'b'],
+    ['Ortopedia', 'b'], ['Otorrinolaringologia', 'b'], ['Oftalmologia', 'b'], ['Anestesiologia', 'b'],
+  ]],
+  ['Pediatria', '#5b8a6b', [
+    ['Neonatologia', 'a'], ['Puericultura e crescimento', 'a'], ['Aleitamento materno', 'a'], ['Imunizações', 'a'],
+    ['Doenças exantemáticas', 'a'], ['Infecções respiratórias', 'a'], ['Diarreia e desidratação', 'm'],
+    ['Emergências pediátricas', 'm'], ['Nefrologia pediátrica', 'm'], ['Desenvolvimento neuropsicomotor', 'm'],
+    ['Adolescência', 'b'], ['Cardiopatias congênitas', 'b'], ['Síndromes genéticas', 'b'],
+  ]],
+  ['Ginecologia e Obstetrícia', '#b5566e', [
+    ['Pré-natal', 'a'], ['Sangramentos da gestação', 'a'], ['Doença hipertensiva na gestação', 'a'], ['Parto e puerpério', 'a'],
+    ['Rastreamento do câncer de colo', 'a'], ['Câncer de mama', 'a'], ['Diabetes gestacional', 'm'],
+    ['Infecções na gestação', 'm'], ['Anticoncepção', 'm'], ['Amenorreias e endocrinologia ginecológica', 'm'],
+    ['Climatério', 'm'], ['Infecções genitais e ISTs', 'm'], ['Sangramento uterino anormal e endometriose', 'm'],
+    ['Infertilidade', 'b'], ['Uroginecologia', 'b'],
+  ]],
+  ['Medicina Preventiva', '#a5772c', [
+    ['SUS: princípios e legislação', 'a'], ['Epidemiologia e indicadores de saúde', 'a'], ['Estudos epidemiológicos', 'a'],
+    ['Testes diagnósticos', 'a'], ['Vigilância em saúde e notificação', 'a'], ['Atenção primária e ESF', 'a'],
+    ['Bioestatística', 'm'], ['Medicina baseada em evidências', 'm'], ['Ética médica', 'm'],
+    ['Medicina do trabalho', 'm'], ['Rastreamentos e prevenção', 'm'],
+  ]],
+];
+
 /* ---------- residência: modelo detalhado (subtemas) ---------- */
 const RES_DETAILED = mkTpl([
   ['Clínica Médica', '#c4623f', [
@@ -118,3 +152,22 @@ const MEDICINA_VEST = mkTpl([
   ['Ciências Humanas', '#a5772c', [['História do Brasil', 'a'], ['Geografia', 'a'], ['Filosofia e sociologia', 'm']]],
   ['Redação', '#c4623f', [['Estrutura do texto dissertativo', 'a'], ['Repertório sociocultural', 'a'], ['Proposta de intervenção', 'a'], ['Coesão e coerência', 'm']]],
 ]);
+
+// Carrega um modelo pronto: cria as matérias e os assuntos que ainda não existem.
+const Templates = {
+  load(data = Profile.template()) {
+    let ns = 0, nt = 0;
+    (data || []).forEach(([name, color, topics]) => {
+      const before = Store.data.subjects.length;
+      const s = Store.addSubject(name, { color });
+      if (Store.data.subjects.length > before) ns++;
+      topics.forEach(([tn, inc]) => {
+        const had = s.topics.length;
+        const t = Store.addTopic(s.id, tn, { inc });
+        if (s.topics.length > had) nt++;
+        else if (!t.inc) t.inc = inc;
+      });
+    });
+    return { ns, nt };
+  },
+};

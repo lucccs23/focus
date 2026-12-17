@@ -74,7 +74,7 @@ button, .seg label, .switch, summary, .task, .imp-item { touch-action: manipulat
   .app { max-width: 1320px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; align-items: start; }
   .topbar, .foot { grid-column: 1 / -1; }
   .timer-card { grid-column: 1; grid-row: 2 / span 5; position: sticky; top: max(20px, env(safe-area-inset-top)); }
-  .today, #exams, #college, #week, #reviewsToday, .tasks, #dash { grid-column: 2; }
+  .today, #week, .tasks, #dash { grid-column: 2; }
   #dash { margin: 16px 0 0; }
   .today { margin: 0 0 16px; }
   .panel { margin: 0 0 16px; }

@@ -1,7 +1,7 @@
 'use strict';
 
 /* ============================================================
-   Histórico: ver, editar e apagar sessões e registros de questões;
+   Histórico: ver, editar e apagar sessões de foco;
    adicionar tempo estudado fora do app.
    ============================================================ */
 const History = {
@@ -16,7 +16,6 @@ const History = {
     $('#histToday').onclick = () => { this.day = D.sod(Date.now()); this.render(); };
     $('#histDate').onchange = (e) => { if (e.target.value) { this.day = D.fromKey(e.target.value); this.render(); } };
     $('#histAddTime').onclick = () => this.openSess(null);
-    $('#histAddQ').onclick = () => App.openQ({ date: this.day });
     $('#histBody').onclick = (e) => {
       const b = e.target.closest('[data-act]');
       if (!b) return;
@@ -24,9 +23,6 @@ const History = {
       ({
         'edit-s': () => this.openSess(Store.data.sessions.find((s) => s.id === id)),
         'del-s': () => this.delSess(id),
-        'edit-q': () => App.openQ({ editId: id }),
-        'del-q': () => this.delQ(id),
-        'open-sim': () => Sims.open(id),
       })[b.dataset.act]?.();
     };
     const f = $('#sessForm');
@@ -48,11 +44,9 @@ const History = {
     $('#histDate').value = D.key(a);
     $('#histNext').disabled = b > Date.now();
     const ss = d.sessions.filter((s) => s.end >= a && s.end < b).sort((x, y) => x.start - y.start);
-    const qs = d.questions.filter((q) => q.date >= a && q.date < b).sort((x, y) => x.date - y.date);
-    const sims = d.simulados.filter((s) => s.date >= a && s.date < b);
 
     const focus = sum(ss, (s) => s.ms);
-    const qt = sum(qs, (q) => q.total), qc = sum(qs, (q) => q.correct);
+    const pomos = ss.filter((s) => s.mode === 'pomodoro' && s.completed).length;
     const kind = (s) => (s.source === 'leitor' ? 'Leitura (Vetra)' : s.manual ? 'Manual' : s.mode === 'stopwatch' ? 'Cronômetro' : s.completed ? 'Pomodoro' : 'Foco interrompido');
     const btns = (t) => `<button class="kebab" data-act="edit-${t}" title="Editar" aria-label="Editar">✎</button><button class="kebab" data-act="del-${t}" title="Excluir" aria-label="Excluir">×</button>`;
 
@@ -60,26 +54,13 @@ const History = {
       ...ss.map((s) => ({ at: s.start, html: `<div class="hrow" data-id="${s.id}">
         <span class="htime">${Fmt.time(s.start)}–${Fmt.time(s.end)}</span>
         <div class="hmain"><span class="tag" style="--c:${Store.subjectColor(s.subjectId)}">${esc(Store.label(s.subjectId, s.topicId))}</span>
-          <small>${kind(s)}${s.taskType === 'questoes' ? ' · questões' : ''}${Store.task(s.taskId) ? ` · ${esc(Store.task(s.taskId).title)}` : ''}</small></div>
+          <small>${kind(s)}${Store.task(s.taskId) ? ` · ${esc(Store.task(s.taskId).title)}` : ''}</small></div>
         <span class="hval">${Fmt.dur(s.ms)}</span>${btns('s')}</div>` })),
-      ...qs.map((q) => ({ at: q.date, html: `<div class="hrow" data-id="${q.id}">
-        <span class="htime">${Fmt.time(q.date)}</span>
-        <div class="hmain"><span class="tag" style="--c:${Store.subjectColor(q.subjectId)}">${esc(Store.label(q.subjectId, q.topicId))}</span>
-          <small>Questões${Store.task(q.taskId) ? ` · ${esc(Store.task(q.taskId).title)}` : ''}</small></div>
-        <span class="hval">${q.correct}/${q.total} · ${Fmt.pct(q.correct / q.total)}</span>${btns('q')}</div>` })),
-      ...sims.map((s) => {
-        const t = sum(s.rows, (r) => r.total), c = sum(s.rows, (r) => r.correct);
-        return { at: s.date, html: `<div class="hrow" data-id="${s.id}">
-          <span class="htime">${Fmt.time(s.date)}</span>
-          <div class="hmain"><b>${esc(s.name)}</b><small>Simulado</small></div>
-          <span class="hval">${c}/${t} · ${t ? Fmt.pct(c / t) : '—'}</span>
-          <button class="kebab" data-act="open-sim" title="Abrir nos simulados" aria-label="Abrir simulado">↗</button><span class="kebab-sp"></span></div>` };
-      }),
     ].sort((x, y) => x.at - y.at);
 
     const isToday = a === D.sod(Date.now());
     $('#histBody').innerHTML = `
-      <p class="stats-sub">${isToday ? 'Hoje' : D.weekday(a)}, ${D.ddmmyy(a)} · <b>${Fmt.dur(focus)}</b> de foco · <b>${Fmt.int(qt)}</b> questões${qt ? ` (${Fmt.pct(qc / qt)})` : ''}</p>
+      <p class="stats-sub">${isToday ? 'Hoje' : D.weekday(a)}, ${D.ddmmyy(a)} · <b>${Fmt.dur(focus)}</b> de foco · <b>${pomos}</b> pomodoro${pomos === 1 ? '' : 's'}</p>
       ${rows.length ? `<div class="hlist">${rows.map((r) => r.html).join('')}</div>` : '<p class="empty">Nada registrado neste dia. Use “+ Tempo” para lançar estudo feito fora do app.</p>'}`;
   },
 
@@ -93,7 +74,6 @@ const History = {
     f.minutes.value = s ? Math.max(1, Math.round(s.ms / 60000)) : 60;
     const t = Store.activeTask();
     Pick.fill(f, s ? s.subjectId : t?.subjectId, s ? s.topicId : t?.topicId);
-    f.type.value = (s ? s.taskType : null) === 'questoes' ? 'questoes' : 'estudo';
     $('#sessErr').textContent = '';
     $('#sessDlg').showModal();
     f.minutes.focus();
@@ -112,16 +92,15 @@ const History = {
     if (start + ms > Date.now() + 60000) return err('A sessão não pode terminar no futuro.', f.minutes);
     const pick = Pick.read(f);
     if (pick.error) return err(pick.error, pick.el);
-    const type = f.type.value === 'questoes' ? 'questoes' : 'estudo';
     const d = Store.data;
     const s = d.sessions.find((x) => x.id === this.editSessId);
     if (s) {
       const t = Store.task(s.taskId);
       if (t) t.focusMs = Math.max(0, (t.focusMs || 0) + ms - s.ms);
-      Object.assign(s, { start, end: start + ms, ms, subjectId: pick.subjectId, topicId: pick.topicId, taskType: type });
+      Object.assign(s, { start, end: start + ms, ms, subjectId: pick.subjectId, topicId: pick.topicId });
       App.toast('Sessão atualizada');
     } else {
-      d.sessions.push({ id: uid(), start, end: start + ms, ms, mode: 'manual', manual: true, completed: false, taskId: null, subjectId: pick.subjectId, topicId: pick.topicId, taskType: type });
+      d.sessions.push({ id: uid(), start, end: start + ms, ms, mode: 'manual', manual: true, completed: false, taskId: null, subjectId: pick.subjectId, topicId: pick.topicId, taskType: 'estudo' });
       App.toast(`${Fmt.dur(ms)} adicionados`);
     }
     $('#sessDlg').close();
@@ -139,15 +118,6 @@ const History = {
       if (s.completed && s.mode === 'pomodoro') t.pomos = Math.max(0, (t.pomos || 0) - 1);
     }
     d.sessions = d.sessions.filter((x) => x.id !== id);
-    App.renderAll();
-    this.render();
-  },
-
-  delQ(id) {
-    const d = Store.data, q = d.questions.find((x) => x.id === id);
-    if (!q || !confirm(`Excluir o registro de ${q.total} questões?\nA revisão agendada para esses erros (se houver e ainda não feita) também sai.`)) return;
-    d.questions = d.questions.filter((x) => x.id !== id);
-    d.reviews = d.reviews.filter((r) => r.qId !== id || r.done);
     App.renderAll();
     this.render();
   },

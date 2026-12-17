@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7f6f3">
-<meta name="description" content="Pomodoro, cronômetro e estatísticas de estudo e questões">
+<meta name="description" content="Pomodoro, cronômetro e estatísticas de produtividade nos estudos">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -38,24 +38,6 @@
       <button class="icon-btn nav-btn" id="btnHistory" title="Histórico — editar registros (H)" aria-label="Histórico">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4.5h4.5"/><path d="M12 7.5V12l3 2"/></svg>
         <span class="nav-lbl">Histórico</span>
-      </button>
-      <button class="icon-btn nav-btn" id="btnSubjects" title="Áreas, temas, provas e metas (D)" data-term-title="{SS}, {pp}, provas e metas (D)" aria-label="Áreas e temas" data-term-aria="{SS} e {pp}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5"/></svg>
-        <span class="nav-lbl"><span data-term="{nav}">Áreas</span></span>
-      </button>
-      <button class="icon-btn nav-btn" id="btnReviews" title="Caderno de erros e revisões (C)" aria-label="Caderno de erros">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg>
-        <span class="badge" id="revBadge" hidden></span>
-        <span class="nav-lbl">Erros</span>
-      </button>
-      <button class="icon-btn nav-btn" id="btnCards" title="Flashcards (F)" aria-label="Flashcards">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="7" width="13" height="13" rx="2"/><path d="M7.5 7V5.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg>
-        <span class="badge" id="cardBadge" hidden></span>
-        <span class="nav-lbl">Cards</span>
-      </button>
-      <button class="icon-btn nav-btn" id="btnSims" title="Simulados (S)" aria-label="Simulados">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9z"/><path d="M15 5.5h2.5A1.5 1.5 0 0 1 19 7v12.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5V7a1.5 1.5 0 0 1 1.5-1.5H9"/><path d="M9 13l2 2 4-4"/></svg>
-        <span class="nav-lbl">Simulados</span>
       </button>
       <button class="icon-btn nav-btn" id="btnStats" title="Estatísticas (E)" aria-label="Estatísticas">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16V9"/></svg>
@@ -105,7 +87,6 @@
       </button>
     </div>
 
-    <div class="qcount" id="qCounter" hidden></div>
     <div class="cycle" id="cycleDots"></div>
     <div class="active-task" id="activeTask" role="button" tabindex="0" title="Trocar a tarefa"></div>
     <details class="realtime">
@@ -116,10 +97,7 @@
 
   <section class="backup-bar" id="backupBar" hidden></section>
   <section class="today" id="today"></section>
-  <section class="panel" id="exams" hidden></section>
-  <section class="panel" id="college" hidden></section>
   <section class="panel" id="week" hidden></section>
-  <section class="panel" id="reviewsToday" hidden></section>
 
   <section class="tasks" id="tasksSec">
     <div class="section-head">
@@ -134,7 +112,7 @@
 
   <section class="panel dash" id="dash" hidden></section>
 
-  <footer class="foot"><button class="link" id="btnAbout">Focus v1.3</button> · <button class="link" id="btnGuide">Guia rápido</button> · <button class="link" id="btnHome">Personalizar tela inicial</button><span class="k-only"> · <button class="link" id="btnKeys">Atalhos do teclado</button> <kbd>?</kbd></span></footer>
+  <footer class="foot"><button class="link" id="btnAbout">Focus v1.4</button> · <button class="link" id="btnGuide">Guia rápido</button> · <button class="link" id="btnHome">Personalizar tela inicial</button><span class="k-only"> · <button class="link" id="btnKeys">Atalhos do teclado</button> <kbd>?</kbd></span></footer>
 </div>
 
 <!-- Atalhos -->
@@ -147,13 +125,8 @@
       <span><kbd>R</kbd></span><span>Parar e salvar a sessão</span>
       <span><kbd>1</kbd> – <kbd>4</kbd></span><span>Pomodoro, pausa curta, pausa longa, cronômetro</span>
       <span><kbd>T</kbd></span><span>Nova tarefa</span>
-      <span><kbd>Q</kbd></span><span>Registrar questões</span>
       <span><kbd>H</kbd></span><span>Histórico</span>
-      <span><kbd>D</kbd></span><span><span data-term="{SS}, {pp} e provas">Áreas, temas e provas</span></span>
-      <span><kbd>C</kbd></span><span>Caderno de erros</span>
-      <span><kbd>F</kbd></span><span>Flashcards</span>
       <span><kbd>Z</kbd></span><span>Modo foco (tela cheia)</span>
-      <span><kbd>S</kbd></span><span>Simulados</span>
       <span><kbd>E</kbd></span><span>Estatísticas</span>
       <span><kbd>M</kbd></span><span>Mini-timer (app de desktop)</span>
       <span><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></span><span>Zoom (app de desktop)</span>
@@ -172,7 +145,7 @@
 <dialog id="repDlg" class="dlg">
   <form id="repForm" class="dlg-inner">
     <div class="dlg-head"><h3>Relatório semanal</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
-    <p class="hint"><span data-term="Resumo da semana em PDF: foco por dia, {ss}, metas, revisões, simulados e comparação com a semana anterior.">Resumo da semana em PDF: foco por dia, áreas, metas, revisões, simulados e comparação com a semana anterior.</span></p>
+    <p class="hint"><span data-term="Resumo da semana em PDF: foco por dia, pomodoros, {ss}, metas e comparação com a semana anterior.">Resumo da semana em PDF: foco por dia, pomodoros, áreas, metas e comparação com a semana anterior.</span></p>
     <div class="fld"><span>Semana</span>
       <div class="seg">
         <label><input type="radio" name="week" value="this" checked><span>Esta semana</span></label>
@@ -183,38 +156,11 @@
   </form>
 </dialog>
 
-<!-- Importar questões erradas -->
-<dialog id="impDlg" class="dlg mid">
-  <form id="impForm" class="dlg-inner" novalidate>
-    <div class="dlg-head"><h3>Colar questões erradas</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
-    <label class="fld"><span>Texto das questões (copie do site ou do PDF da prova)</span>
-      <textarea name="text" rows="8" placeholder="Q1234567&#10;Ano: 2024 Banca: FGV Órgão: …&#10;Sobre os atos administrativos, assinale…&#10;A) …&#10;Gabarito: C"></textarea>
-    </label>
-    <div class="imp-head"><span class="hint" id="impCount" style="margin:0"></span><button type="button" class="link" id="impAll">marcar/desmarcar todas</button></div>
-    <div id="impList" class="imp-list"></div>
-    <div class="row2" style="margin-top:14px">
-      <label class="fld"><span><span data-term="{S}">Área</span></span><select name="subjectId"></select></label>
-      <label class="fld"><span><span data-term="{P}">Tema</span></span><select name="topicId"></select></label>
-    </div>
-    <label class="fld" data-new="subject" hidden><span><span data-term="Nome da nova {s}">Nome da nova área</span></span><input name="newSubject" maxlength="60" autocomplete="off"></label>
-    <label class="fld" data-new="topic" hidden><span><span data-term="Nome do novo {p}">Nome do novo tema</span></span><input name="newTopic" maxlength="80" autocomplete="off"></label>
-    <label class="switch"><input type="checkbox" name="asDone"> Contar também como questões feitas hoje (todas erradas)</label>
-    <p class="form-err" id="impErr"></p>
-    <div class="dlg-foot"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary" id="impSubmit">Adicionar ao caderno</button></div>
-  </form>
-</dialog>
-
 <!-- Tarefa -->
 <dialog id="taskDlg" class="dlg">
   <form id="taskForm" class="dlg-inner" novalidate>
     <div class="dlg-head"><h3 id="taskDlgTitle">Nova tarefa</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
     <label class="fld"><span>Título</span><input name="title" maxlength="160" placeholder="Ex.: Biologia — diversidade microbiana" autocomplete="off"></label>
-    <div class="fld"><span>Tipo</span>
-      <div class="seg">
-        <label><input type="radio" name="type" value="estudo" checked><span>Estudo / leitura</span></label>
-        <label><input type="radio" name="type" value="questoes"><span>Questões</span></label>
-      </div>
-    </div>
     <div class="row2">
       <label class="fld"><span><span data-term="{S}">Área</span></span><select name="subjectId"></select></label>
       <label class="fld"><span><span data-term="{P}">Tema</span></span><select name="topicId"></select></label>
@@ -224,39 +170,6 @@
     <label class="fld"><span>Pomodoros estimados</span><input type="number" name="est" min="1" max="50" value="1"></label>
     <p class="form-err" id="taskErr"></p>
     <div class="dlg-foot"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Salvar</button></div>
-  </form>
-</dialog>
-
-<!-- Questões -->
-<dialog id="qDlg" class="dlg">
-  <form id="qForm" class="dlg-inner" novalidate>
-    <div class="dlg-head"><h3 id="qDlgTitle">Registrar questões</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
-    <label class="fld"><span>Tarefa</span><select name="taskId"></select></label>
-    <div class="row2" id="qSubjWrap">
-      <label class="fld"><span><span data-term="{S}">Área</span></span><select name="subjectId"></select></label>
-      <label class="fld"><span><span data-term="{P}">Tema</span></span><select name="topicId"></select></label>
-    </div>
-    <label class="fld" data-new="subject" hidden><span><span data-term="Nome da nova {s}">Nome da nova área</span></span><input name="newSubject" maxlength="60" autocomplete="off"></label>
-    <label class="fld" data-new="topic" hidden><span><span data-term="Nome do novo {p}">Nome do novo tema</span></span><input name="newTopic" maxlength="80" autocomplete="off"></label>
-    <div class="row2">
-      <label class="fld"><span>Questões feitas</span><input type="number" name="total" min="1" max="2000" inputmode="numeric"></label>
-      <label class="fld"><span>Acertos</span><input type="number" name="correct" min="0" max="2000" inputmode="numeric"></label>
-    </div>
-    <div class="ce-only">
-      <label class="switch"><input type="checkbox" name="ce"> Certo/errado: cada erro anula um acerto</label>
-      <label class="fld" id="qBlankWrap" hidden style="margin-top:10px"><span>Deixadas em branco</span><input type="number" name="blank" min="0" max="2000" inputmode="numeric" placeholder="0"></label>
-    </div>
-    <div class="row2">
-      <label class="fld"><span>Data</span><input type="date" name="date"></label>
-      <label class="fld"><span><span data-term="{I} (opcional)">Instituição (opcional)</span></span><input name="inst" list="instList" maxlength="40" placeholder="Ex.: ENARE" data-term-ph="Ex.: {inst}" autocomplete="off"></label>
-    </div>
-    <div id="qReviewWrap">
-      <label class="switch"><input type="checkbox" name="review" checked> Agendar revisão dos erros (1, 7 e 30 dias)</label>
-      <label class="fld" style="margin-top:10px"><span>Anotação dos erros (opcional)</span><input name="note" maxlength="300" placeholder="Ex.: confundi ato vinculado com discricionário" autocomplete="off"></label>
-    </div>
-    <p class="hint" id="qHint"></p>
-    <p class="form-err" id="qErr"></p>
-    <div class="dlg-foot"><button type="button" class="btn" data-close>Agora não</button><button type="submit" class="btn primary" id="qSubmit">Registrar</button></div>
   </form>
 </dialog>
 
@@ -275,12 +188,6 @@
     </div>
     <label class="fld" data-new="subject" hidden><span><span data-term="Nome da nova {s}">Nome da nova área</span></span><input name="newSubject" maxlength="60" autocomplete="off"></label>
     <label class="fld" data-new="topic" hidden><span><span data-term="Nome do novo {p}">Nome do novo tema</span></span><input name="newTopic" maxlength="80" autocomplete="off"></label>
-    <div class="fld"><span>Tipo</span>
-      <div class="seg">
-        <label><input type="radio" name="type" value="estudo" checked><span>Estudo / aula</span></label>
-        <label><input type="radio" name="type" value="questoes"><span>Questões</span></label>
-      </div>
-    </div>
     <p class="form-err" id="sessErr"></p>
     <div class="dlg-foot"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Salvar</button></div>
   </form>
@@ -297,101 +204,8 @@
       <button class="btn" id="histToday">Hoje</button>
       <span class="grow"></span>
       <button class="btn" id="histAddTime">+ Tempo</button>
-      <button class="btn" id="histAddQ">+ Questões</button>
     </div>
     <div id="histBody"></div>
-  </div>
-</dialog>
-
-<!-- Áreas, temas, provas e metas -->
-<dialog id="subjDlg" class="dlg wide" autofocus>
-  <div class="dlg-inner">
-    <div class="dlg-head"><h3><span data-term="{SS}, {pp} e metas">Áreas, temas e metas</span></h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
-    <div class="subj-top">
-      <section class="sbox" id="examSec">
-        <h4>Provas-alvo</h4>
-        <div id="examList"></div>
-        <form id="examAdd" class="exam-add" novalidate>
-          <input name="name" list="instList" placeholder="Prova (ex.: ENARE)" data-term-ph="Prova (ex.: {exam})" maxlength="40" autocomplete="off" aria-label="Nome da prova">
-          <input type="date" name="date" aria-label="Data da prova">
-          <button class="btn" type="submit">Adicionar</button>
-        </form>
-      </section>
-      <section class="sbox">
-        <h4>Ciclo de estudos</h4>
-        <p class="hint"><span data-term="Quanto você consegue fazer por semana? O app divide entre as {ss} pelo peso na prova e pela dificuldade, e preenche as metas. Peso: 1 a 5, ou a % de questões na prova.">Quanto você consegue fazer por semana? O app divide entre as áreas pelo peso na prova e pela dificuldade, e preenche as metas. Peso: 1 a 5, ou a % de questões na prova.</span></p>
-        <form id="cycleForm" class="cycle-form" novalidate>
-          <label class="goal"><input type="number" name="hours" min="0" max="150" step="0.5" placeholder="0" aria-label="Horas por semana"> horas</label>
-          <label class="goal"><input type="number" name="qs" min="0" max="5000" placeholder="0" aria-label="Questões por semana"> questões</label>
-          <button class="btn primary" type="submit">Distribuir metas</button>
-        </form>
-      </section>
-    </div>
-    <div id="edSummary"></div>
-    <div class="subj-add-row">
-      <form id="subjAddForm" class="subj-row">
-        <input name="name" placeholder="Nova área" data-term-ph="Nova {s}" maxlength="60" autocomplete="off">
-        <button class="btn" type="submit"><span data-term="Adicionar {s}">Adicionar área</span></button>
-      </form>
-      <button class="btn" id="btnEdital" type="button">Colar edital / conteúdo</button>
-      <span class="tpl-pick" id="tplPick"><select id="tplSel" aria-label="Modelo pronto"></select><button class="btn" id="btnTemplate" type="button">Carregar modelo</button></span>
-    </div>
-    <div id="subjCards"></div>
-  </div>
-</dialog>
-
-<!-- Caderno de erros -->
-<dialog id="revDlg" class="dlg mid" autofocus>
-  <div class="dlg-inner">
-    <div class="dlg-head"><h3>Caderno de erros</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
-    <p class="hint">Cada registro com erros vira uma revisão em 1, 7 e 30 dias. Marque "Revisei" quando refizer as questões erradas.</p>
-    <div class="rev-tools">
-      <div class="seg" id="revTab"><button data-v="due" class="on">Para revisar</button><button data-v="next">Próximas</button><button data-v="done">Concluídas</button></div>
-      <select id="revSubject"></select>
-      <button class="btn" id="revAdd">+ Anotar erro</button>
-      <button class="btn" id="revImport">Colar questões erradas</button>
-      <button class="btn" id="revCards">Flashcards</button>
-    </div>
-    <form id="revForm" class="rev-form" hidden>
-      <div class="row2">
-        <label class="fld"><span><span data-term="{S}">Área</span></span><select name="subjectId"></select></label>
-        <label class="fld"><span><span data-term="{P}">Tema</span></span><select name="topicId"></select></label>
-      </div>
-      <label class="fld" data-new="subject" hidden><span><span data-term="Nome da nova {s}">Nome da nova área</span></span><input name="newSubject" maxlength="60" autocomplete="off"></label>
-      <label class="fld" data-new="topic" hidden><span><span data-term="Nome do novo {p}">Nome do novo tema</span></span><input name="newTopic" maxlength="80" autocomplete="off"></label>
-      <div class="row2">
-        <label class="fld"><span>Questões erradas</span><input type="number" name="wrong" min="0" max="500" value="1"></label>
-        <span></span>
-      </div>
-      <label class="fld"><span>Anotação</span><input name="note" maxlength="300" placeholder="O que errou e por quê" autocomplete="off"></label>
-      <p class="form-err" id="revErr"></p>
-      <div class="dlg-foot"><button type="button" class="btn" id="revCancel">Cancelar</button><button type="submit" class="btn primary">Salvar</button></div>
-    </form>
-    <div id="revList"></div>
-  </div>
-</dialog>
-
-<!-- Simulados -->
-<dialog id="simDlg" class="dlg wide" autofocus>
-  <div class="dlg-inner">
-    <div class="dlg-head"><h3>Simulados</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
-    <div class="rev-tools"><span class="hint" style="margin:0">As questões dos simulados também entram nas estatísticas.</span><span class="grow"></span><button class="btn essay-only" id="btnEssays">Redações</button><button class="btn primary" id="simNew">+ Novo simulado</button></div>
-    <form id="simForm" class="rev-form" hidden novalidate>
-      <div class="row2">
-        <label class="fld"><span>Nome</span><input name="name" maxlength="80" placeholder="Ex.: Simulado 3 — banca X" autocomplete="off"></label>
-        <label class="fld"><span>Data</span><input type="date" name="date"></label>
-      </div>
-      <div class="row2">
-        <label class="fld"><span><span data-term="{I} (opcional)">Instituição (opcional)</span></span><input name="inst" list="instList" maxlength="40" placeholder="Ex.: USP-SP" data-term-ph="Ex.: {sim}" autocomplete="off"></label>
-        <label class="fld"><span>Nota de corte (% , opcional)</span><input type="number" name="cut" min="0" max="100" step="0.1" placeholder="Ex.: 72" inputmode="decimal"></label>
-      </div>
-      <label class="switch ce-only" style="margin:-4px 0 12px"><input type="checkbox" name="ce"> Certo/errado: cada erro anula um acerto</label>
-      <p class="hint" style="margin-top:-4px"><span data-term="A nota usa o peso de cada {s} (definido em {SS}). Sem pesos, todas valem igual.">A nota usa o peso de cada área (definido em Áreas). Sem pesos, todas valem igual.</span></p>
-      <div id="simRows"></div>
-      <p class="form-err" id="simErr"></p>
-      <div class="dlg-foot"><button type="button" class="btn" id="simCancel">Cancelar</button><button type="submit" class="btn primary">Salvar simulado</button></div>
-    </form>
-    <div id="simBody"></div>
   </div>
 </dialog>
 
@@ -403,22 +217,23 @@
     <div class="set-sec">
       <h4>Perfil de estudo</h4>
       <label class="fld" style="max-width:320px"><span>Para que você estuda?</span><select id="profileSel"></select></label>
-      <p class="hint">Muda os nomes usados no app (área, matéria, disciplina…), o modelo pronto e as sugestões de provas e bancas. Seus dados não mudam.</p>
+      <p class="hint">Muda os nomes usados no app (área, matéria, disciplina…) e os modelos prontos. Seus dados não mudam.</p>
       <h4 style="margin-top:14px">Também estudo para</h4>
-      <p class="hint">Soma as funções e os modelos dos outros perfis (ex.: faculdade e concurso ao mesmo tempo). Os nomes seguem o perfil principal.</p>
+      <p class="hint">Soma os modelos prontos dos outros perfis. Os nomes seguem o perfil principal.</p>
       <div class="switches nav-items" id="profExtra"></div>
-      <div class="ce-only" style="margin-top:12px">
-        <label class="switch"><input type="checkbox" data-set="ceDefault"> Começar os registros de questões no modo certo/errado</label>
+    </div>
+
+    <div class="set-sec" id="subjSec">
+      <h4><span data-term="{SS} e {pp}">Áreas e temas</span></h4>
+      <p class="hint"><span data-term="As tarefas e o tempo de foco ficam ligados a uma {s} e a um {p}. Defina quantas horas por semana quer dar a cada {s}: o progresso aparece em Metas da semana.">As tarefas e o tempo de foco ficam ligados a uma área e a um tema. Defina quantas horas por semana quer dar a cada área: o progresso aparece em Metas da semana.</span></p>
+      <div class="subj-add-row">
+        <form id="subjAddForm" class="subj-row">
+          <input name="name" placeholder="Nova área" data-term-ph="Nova {s}" maxlength="60" autocomplete="off" aria-label="Nome" data-term-aria="Nome da nova {s}">
+          <button class="btn" type="submit"><span data-term="Adicionar {s}">Adicionar área</span></button>
+        </form>
+        <span class="tpl-pick" id="tplPick"><select id="tplSel" aria-label="Modelo pronto"></select><button class="btn" id="btnTemplate" type="button">Carregar modelo</button></span>
       </div>
-      <div class="college-only" style="margin-top:12px">
-        <div class="set-grid">
-          <label class="fld"><span>Média para passar</span><input type="number" min="0" max="10" step="0.1" data-set="passGrade"></label>
-          <label class="fld"><span>Limite de faltas (%)</span><input type="number" min="1" max="100" data-set="absLimit"></label>
-          <label class="fld"><span>Semestre atual</span><input type="text" maxlength="20" placeholder="Ex.: 2026.2" data-set="semester"></label>
-        </div>
-        <div class="btn-row"><button class="btn" id="btnCloseSem">Encerrar semestre…</button></div>
-      </div>
-      <div class="essay-only btn-row" style="margin-top:12px"><button class="btn" id="btnEssays2">Abrir redações</button></div>
+      <div id="subjCards"></div>
     </div>
 
     <div class="set-sec">
@@ -445,12 +260,10 @@
         <label class="fld"><span>Pausa longa a cada</span><input type="number" min="2" max="12" data-set="longEvery"></label>
         <label class="fld"><span>Meta diária de foco (min)</span><input type="number" min="10" max="1440" step="10" data-set="dailyGoalMin"></label>
         <label class="fld"><span>A semana começa</span><select data-set="weekStart"><option value="1">Na segunda</option><option value="0">No domingo</option></select></label>
-        <label class="fld"><span>Meta diária de questões (0 = sem)</span><input type="number" min="0" max="2000" step="5" data-set="dailyGoalQ"></label>
       </div>
       <div class="switches">
         <label class="switch"><input type="checkbox" data-set="autoBreaks"> Iniciar pausas automaticamente</label>
         <label class="switch"><input type="checkbox" data-set="autoPomos"> Iniciar pomodoro após a pausa automaticamente</label>
-        <label class="switch"><input type="checkbox" data-set="askQuestions"> Pedir registro de questões ao fim de sessões de tarefas de questões</label>
         <label class="switch"><input type="checkbox" data-set="sound"> Som (e vibração) ao terminar</label>
         <label class="switch"><input type="checkbox" data-set="notify"> Notificação do sistema</label>
         <label class="switch" id="wakeWrap" hidden><input type="checkbox" data-set="wakeLock"> Manter a tela ligada enquanto o timer roda</label>
@@ -462,7 +275,7 @@
       <p class="hint">Aparecem como abas ao lado do Pomodoro. O tempo conta como foco nas estatísticas.</p>
       <div id="presetList"></div>
       <form id="presetForm" class="preset-form" novalidate>
-        <input name="plabel" maxlength="24" placeholder="Nome (ex.: Questões)" autocomplete="off" aria-label="Nome do timer">
+        <input name="plabel" maxlength="24" placeholder="Nome (ex.: Leitura)" autocomplete="off" aria-label="Nome do timer">
         <label class="goal"><input type="number" name="pfocus" min="1" max="240" placeholder="50" aria-label="Minutos de foco"> min foco</label>
         <label class="goal"><input type="number" name="pbrk" min="1" max="120" placeholder="10" aria-label="Minutos de pausa"> min pausa</label>
         <button class="btn" type="submit">Criar</button>
@@ -480,12 +293,6 @@
     </div>
 
     <div class="set-sec">
-      <h4>Revisões do caderno de erros</h4>
-      <label class="fld" style="max-width:320px"><span>Revisar depois de quantos dias (separe por vírgula)</span><input id="stepsInput" placeholder="1, 7, 30" inputmode="numeric" autocomplete="off"></label>
-      <p class="hint">Ex.: 1, 3, 7, 15, 30. Vale para as próximas revisões agendadas.</p>
-    </div>
-
-    <div class="set-sec">
       <h4>Som de fundo</h4>
       <div class="set-grid">
         <label class="fld"><span>Som</span>
@@ -499,12 +306,6 @@
         <label class="fld"><span>Volume</span><input type="range" min="0" max="100" data-set="bgVolume"></label>
       </div>
       <label class="switch"><input type="checkbox" data-set="bgOnlyFocus"> Tocar só enquanto o foco estiver rodando</label>
-    </div>
-
-    <div class="set-sec">
-      <h4><span data-term="{SS}, {pp} e provas">Áreas, temas e provas</span></h4>
-      <p class="hint"><span data-term="{SS}, {pp}, incidência, provas-alvo e metas semanais ficam numa tela própria.">Áreas, temas, incidência, provas-alvo e metas semanais ficam numa tela própria.</span></p>
-      <button class="btn" id="btnOpenSubjects"><span data-term="Abrir {ss} e {pp}">Abrir áreas e temas</span></button>
     </div>
 
     <div class="set-sec" id="desktopSec" hidden>
@@ -525,7 +326,7 @@
         <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd> mini-timer · <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd> abrir o app</p>
       <p class="hint" id="shortcutWarn"></p>
       <h4 style="margin-top:18px">Sincronizar entre computadores</h4>
-      <p class="hint">Escolha uma pasta do OneDrive, Google Drive ou Dropbox. Faça o mesmo no outro computador, apontando para a <b>mesma pasta</b>: os dois passam a compartilhar tarefas, sessões, questões, revisões e simulados. O timer e as preferências deste computador não são compartilhados.</p>
+      <p class="hint">Escolha uma pasta do OneDrive, Google Drive ou Dropbox. Faça o mesmo no outro computador, apontando para a <b>mesma pasta</b>: os dois passam a compartilhar tarefas, sessões e matérias. O timer e as preferências deste computador não são compartilhados.</p>
       <label class="switch"><input type="checkbox" data-set="syncOn"> Sincronizar automaticamente</label>
       <div class="backup-row">
         <button class="btn" id="btnSyncDir">Escolher pasta…</button>
@@ -618,50 +419,7 @@
       </div>
       <div class="filt"><span><span data-term="{S}">Área</span></span><select id="fSubject"></select></div>
     </div>
-    <label class="switch"><input type="checkbox" id="fOpen" checked> Incluir tarefas em andamento</label>
     <div id="statsBody"></div>
-  </div>
-</dialog>
-
-<!-- Flashcards -->
-<dialog id="cardDlg" class="dlg mid" autofocus>
-  <div class="dlg-inner">
-    <div class="dlg-head"><h3>Flashcards</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
-    <div class="rev-tools">
-      <div class="seg" id="cardTab"><button data-v="study" class="on">Estudar</button><button data-v="list">Cartões</button><button data-v="import">Importar</button></div>
-      <select id="cardSubject" aria-label="Filtrar por área" data-term-aria="Filtrar por {s}"></select>
-    </div>
-    <div id="cardStudy"></div>
-    <div id="cardListWrap" hidden>
-      <form id="cardForm" class="rev-form" novalidate>
-        <div class="row2">
-          <label class="fld"><span><span data-term="{S}">Área</span></span><select name="subjectId"></select></label>
-          <label class="fld"><span><span data-term="{P}">Tema</span></span><select name="topicId"></select></label>
-        </div>
-        <label class="fld" data-new="subject" hidden><span><span data-term="Nome da nova {s}">Nome da nova área</span></span><input name="newSubject" maxlength="60" autocomplete="off"></label>
-        <label class="fld" data-new="topic" hidden><span><span data-term="Nome do novo {p}">Nome do novo tema</span></span><input name="newTopic" maxlength="80" autocomplete="off"></label>
-        <label class="fld"><span>Frente (pergunta)</span><textarea name="front" rows="2" maxlength="1000" placeholder="Ex.: Tríade de Beck no tamponamento cardíaco?" data-term-ph="Ex.: {front}"></textarea></label>
-        <label class="fld"><span>Verso (resposta)</span><textarea name="back" rows="3" maxlength="2000" placeholder="Hipotensão, turgência jugular e abafamento de bulhas" data-term-ph="{back}"></textarea></label>
-        <p class="form-err" id="cardErr"></p>
-        <div class="dlg-foot"><button type="button" class="btn" id="cardCancel" hidden>Cancelar edição</button><button type="submit" class="btn primary" id="cardSubmit">Adicionar cartão</button></div>
-      </form>
-      <div id="cardList"></div>
-    </div>
-    <div id="cardImportWrap" hidden>
-      <form id="cardImpForm" novalidate>
-        <p class="hint">Um cartão por linha, com a frente e o verso separados por <b>tabulação</b> (formato de exportação do Anki), <b>;</b> ou <b>::</b>. Ex.: <code>Antídoto do paracetamol :: N-acetilcisteína</code></p>
-        <label class="fld"><span>Cartões</span><textarea name="text" rows="8" placeholder="Frente :: Verso"></textarea></label>
-        <div class="row2">
-          <label class="fld"><span><span data-term="{S}">Área</span></span><select name="subjectId"></select></label>
-          <label class="fld"><span><span data-term="{P}">Tema</span></span><select name="topicId"></select></label>
-        </div>
-        <label class="fld" data-new="subject" hidden><span><span data-term="Nome da nova {s}">Nome da nova área</span></span><input name="newSubject" maxlength="60" autocomplete="off"></label>
-        <label class="fld" data-new="topic" hidden><span><span data-term="Nome do novo {p}">Nome do novo tema</span></span><input name="newTopic" maxlength="80" autocomplete="off"></label>
-        <p class="hint" id="cardImpCount"></p>
-        <p class="form-err" id="cardImpErr"></p>
-        <div class="dlg-foot"><button type="submit" class="btn primary">Importar cartões</button></div>
-      </form>
-    </div>
   </div>
 </dialog>
 
@@ -695,38 +453,6 @@
   </div>
 </dialog>
 
-<!-- Redações -->
-<dialog id="essayDlg" class="dlg wide">
-  <div class="dlg-inner">
-    <div class="dlg-head"><h3>Redações</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
-    <div class="rev-tools"><span class="hint" style="margin:0">Notas por competência, como no ENEM (0 a 200 cada).</span><span class="grow"></span><button class="btn primary" id="essayNew">+ Nova redação</button></div>
-    <form id="essayForm" class="rev-form" hidden novalidate>
-      <div class="row2">
-        <label class="fld"><span>Data</span><input type="date" name="date"></label>
-        <label class="fld"><span>Tema</span><input name="theme" maxlength="140" placeholder="Tema da redação" autocomplete="off"></label>
-      </div>
-      <div class="set-grid comp-grid" id="essayComps"></div>
-      <label class="fld"><span>Comentários da correção (opcional)</span><input name="note" maxlength="600" autocomplete="off"></label>
-      <div class="dlg-foot"><b id="essaySum" class="grow"></b><button type="button" class="btn" id="essayCancel">Cancelar</button><button type="submit" class="btn primary">Salvar</button></div>
-    </form>
-    <div id="essayBody"></div>
-    <div id="essayList"></div>
-  </div>
-</dialog>
-
-<!-- Colar edital -->
-<dialog id="editalDlg" class="dlg mid">
-  <form id="editalForm" class="dlg-inner" novalidate>
-    <div class="dlg-head"><h3>Colar edital / conteúdo programático</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
-    <label class="fld"><span>Texto do conteúdo programático</span><textarea name="text" rows="8" placeholder="LÍNGUA PORTUGUESA: 1 Compreensão e interpretação de textos. 2 Ortografia oficial. 3 Emprego da crase…&#10;NOÇÕES DE INFORMÁTICA: 1 Sistema operacional Windows. 2 Editores de texto…"></textarea></label>
-    <label class="switch"><input type="checkbox" name="sub"> Incluir os subitens (1.1, 1.2…) como assuntos separados</label>
-    <p class="hint" id="editalCount" style="margin:10px 0 6px"></p>
-    <div id="editalList" class="ed-list"></div>
-    <p class="form-err" id="editalErr"></p>
-    <div class="dlg-foot"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Adicionar</button></div>
-  </form>
-</dialog>
-
 <!-- Personalizar tela inicial -->
 <dialog id="homeDlg" class="dlg mid">
   <div class="dlg-inner">
@@ -750,16 +476,15 @@
   <div class="dlg-inner">
     <div class="dlg-head"><h3>Bem-vindo ao Focus</h3><button type="button" class="x" data-wz="skip" aria-label="Fechar">×</button></div>
     <div id="wzProfile">
-      <p class="hint">Para que você estuda? Isso ajusta os nomes, o modelo pronto e as sugestões de provas. Dá para mudar depois em Ajustes.</p>
+      <p class="hint">Para que você estuda? Isso ajusta os nomes e o modelo pronto. Dá para mudar depois em Ajustes.</p>
       <div class="wz-prof" id="wzProfiles"></div>
     </div>
     <div id="wzSteps" hidden>
-      <p class="hint">Três passos rápidos para deixar tudo pronto para <b data-term="{short}">os seus estudos</b>:</p>
+      <p class="hint">Dois passos rápidos para deixar tudo pronto para <b data-term="{short}">os seus estudos</b>:</p>
       <div class="wz">
-        <div class="wz-step" id="wzTemplate"><b>1</b><div><strong data-term="{SS} e {pp}">Matérias e assuntos</strong><small data-term="{SS} prontas, com os {pp} e a incidência de cada um.">Modelo pronto.</small></div><button class="btn primary sm" data-wz="template">Carregar</button></div>
-        <div class="wz-step" id="wzOwn"><b>1</b><div><strong data-term="{SS} e {pp}">Matérias e assuntos</strong><small data-term="Cadastre as suas {ss} e cole a lista de {pp} de cada uma.">Cadastre as suas matérias.</small></div><button class="btn primary sm" data-wz="own">Cadastrar</button></div>
-        <div class="wz-step"><b>2</b><div><strong>Provas-alvo</strong><small data-term="{exams} com a data, para ver o ritmo necessário.">Com a data, para ver o ritmo necessário.</small></div><button class="btn sm" data-wz="exams">Cadastrar</button></div>
-        <div class="wz-step"><b>3</b><div><strong>Ciclo de estudos</strong><small data-term="Horas e questões por semana; o app divide entre as {ss}.">Horas e questões por semana.</small></div><button class="btn sm" data-wz="cycle">Definir</button></div>
+        <div class="wz-step" id="wzTemplate"><b>1</b><div><strong data-term="{SS} e {pp}">Matérias e assuntos</strong><small data-term="{SS} prontas, com os {pp} de cada uma.">Modelo pronto.</small></div><button class="btn primary sm" data-wz="template">Carregar</button></div>
+        <div class="wz-step" id="wzOwn"><b>1</b><div><strong data-term="{SS} e {pp}">Matérias e assuntos</strong><small data-term="Cadastre as suas {ss} e os {pp} de cada uma.">Cadastre as suas matérias.</small></div><button class="btn primary sm" data-wz="own">Cadastrar</button></div>
+        <div class="wz-step"><b>2</b><div><strong>Metas da semana</strong><small data-term="Quantas horas por semana para cada {s}.">Quantas horas por semana para cada matéria.</small></div><button class="btn sm" data-wz="goals">Definir</button></div>
       </div>
       <p class="hint" style="margin-top:12px">Já usa o Focus em outro aparelho? Conecte a sincronização em Ajustes.</p>
     </div>
@@ -771,23 +496,21 @@
 <dialog id="guideDlg" class="dlg mid">
   <div class="dlg-inner guide">
     <div class="dlg-head"><h3>Guia rápido</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
-    <h4>1. Comece pelas <span data-term="{ss}">matérias</span></h4>
-    <p>Em <b data-term="{SS}">Matérias</b>, cadastre o que você estuda (ou carregue o modelo pronto, quando houver) e cole a lista de <span data-term="{pp}">assuntos</span>. Dê um peso a cada uma e informe quantas horas e questões consegue fazer por semana: o app divide as metas.</p>
+    <h4>1. Crie uma tarefa</h4>
+    <p>Em <b>+ Adicionar tarefa</b>, dê um título e escolha a <span data-term="{s}">matéria</span> e o <span data-term="{p}">assunto</span>. Dá para criar uma nova ali mesmo, ou carregar um modelo pronto em Ajustes.</p>
     <h4>2. Estude com o timer</h4>
-    <p>Crie uma tarefa (estudo ou questões), deixe-a ativa e aperte o play. O tempo vai para a tarefa, a <span data-term="{s}">matéria</span> e o <span data-term="{p}">assunto</span>. Em tarefas de questões, use <b>✓ Acertei / ✗ Errei</b> no próprio timer. O botão ⛶ (ou a tecla Z) deixa só o timer na tela.</p>
-    <h4>3. Registre questões e revise os erros</h4>
-    <p>Todo registro com erros vira revisão no <b>Caderno de erros</b> (1, 7 e 30 dias, ou o que você definir). Use também os <b>Flashcards</b> para o que você esquece. O que vence no dia aparece na tela inicial.</p>
+    <p>Deixe a tarefa ativa e aperte o play. O tempo vai para a tarefa, a <span data-term="{s}">matéria</span> e o <span data-term="{p}">assunto</span>. O botão ⛶ (ou a tecla Z) deixa só o timer na tela.</p>
+    <h4>3. Defina metas</h4>
+    <p>Em Ajustes, escolha a meta diária de foco e quantas horas por semana quer dar a cada <span data-term="{s}">matéria</span>. O progresso aparece em <b>Hoje</b> e em <b>Metas da semana</b>.</p>
     <h4>4. Acompanhe</h4>
-    <p>Cadastre as provas-alvo para ver os dias que faltam e o ritmo necessário. "Atacar primeiro" mostra os <span data-term="{pp}">assuntos</span> mais cobrados em que você vai mal. Veja tudo em Estatísticas e gere o relatório semanal em PDF.</p>
+    <p>Em Estatísticas: tempo focado, pomodoros, constância e tempo por <span data-term="{s}">matéria</span>. Gere também o relatório semanal em PDF.</p>
     <h4>5. Seus dados</h4>
     <p>Tudo fica salvo <b>só neste aparelho</b>. Para usar em mais de um (celular e computador), conecte a sincronização em Ajustes, com a sua própria conta do GitHub. Exporte um backup de vez em quando.</p>
     <h4>6. Do seu jeito</h4>
-    <p>Em Ajustes: perfil de estudo, tema e cor, timers personalizados, alarmes, intervalos de revisão e a barra de botões. No rodapé, "Personalizar tela inicial" escolhe o que aparece e em que ordem.</p>
+    <p>Em Ajustes: perfil de estudo, tema e cor, timers personalizados, alarmes e a barra de botões. No rodapé, "Personalizar tela inicial" escolhe o que aparece e em que ordem.</p>
     <div class="dlg-foot"><button type="button" class="btn primary" data-close>Entendi</button></div>
   </div>
 </dialog>
-
-<datalist id="instList"></datalist>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="upd" id="updBar" role="status" hidden>Nova versão do Focus disponível <button class="btn primary sm" id="updBtn">Atualizar</button></div>
@@ -799,18 +522,10 @@
 <script src="js/sound.js"></script>
 <script src="js/history.js"></script>
 <script src="js/subjects.js"></script>
-<script src="js/reviews.js"></script>
-<script src="js/simulados.js"></script>
 <script src="js/sync.js"></script>
 <script src="js/report.js"></script>
-<script src="js/import.js"></script>
-<script src="js/edital.js"></script>
-<script src="js/essay.js"></script>
-<script src="js/college.js"></script>
 <script src="js/templates.js"></script>
-<script src="js/residency.js"></script>
 <script src="js/profile.js"></script>
-<script src="js/cards.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/account.js"></script>
 <script src="js/about.js"></script>
